@@ -23,4 +23,6 @@ const { sequelize, User, UserSetting, Device, EmergencyContact } = require('../s
         where: { userId: user.id, phone: '+94711111111' },
         defaults: { name: 'Mom', relationship: 'Mother', priority: 1 },
     });
+
+    
 });
