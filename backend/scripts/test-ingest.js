@@ -8,3 +8,19 @@ const samples = {
   sos: { lat: 7.3514, lng: 80.5729, type: 'SOS', speedKmh: 0 },
   cancel: { type: 'CANCEL' },
 };
+
+(async () => {
+  const data = samples[kind];
+  if (!data) throw new Error(`Unknown kind "${kind}". Use: ${Object.keys(samples).join(', ')}`);
+  const result = await ingestReading({ deviceUid: process.env.DEFAULT_DEVICE_UID || 'SR-0001', data });
+  console.log({
+    reading: result.reading.id,
+    type: result.reading.eventType,
+    incident: result.incident ? `#${result.incident.id} (${result.incident.status})` : null,
+    createdNewIncident: result.created,
+  });
+  await sequelize.close();
+})().catch((e) => {
+  console.error(e.message);
+  process.exit(1);
+});
