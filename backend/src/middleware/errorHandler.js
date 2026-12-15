@@ -5,8 +5,7 @@ function notFound(req, res) {
   res.status(404).json({ error: { message: `Route not found: ${req.method} ${req.originalUrl}` } });
 }
 
-// Single place where every error becomes a JSON response
-// eslint-disable-next-line no-unused-vars
+
 function errorHandler(err, req, res, next) {
   if (err instanceof ZodError) {
     return res.status(400).json({
