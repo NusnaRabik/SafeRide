@@ -1,25 +1,21 @@
+require('dotenv').config({ quiet: true });
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const morgan = require('morgan');
+const routes = require('./routes');
+const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
-const PORT = process.env.PORT || 5000;
 
-// Global Middleware
-app.use(cors());
-app.use(express.json());
+app.use(helmet());
+app.use(cors()); // TODO: restrict origins before deployment
+app.use(express.json({ limit: '100kb' }));
+if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 
-// Health Check Endpoint
-app.get('/api/v1/health', (req, res) => {
-  res.status(200).json({
-    status: 'ok',
-    message: 'SafeRide Backend API is running',
-    timestamp: new Date().toISOString(),
-  });
-});
+app.use('/api', routes);
 
-// Start Server
-app.listen(PORT, () => {
-  console.log(`🚀 SafeRide Backend running on http://localhost:${PORT}`);
-});
+app.use(notFound);
+app.use(errorHandler);
 
 module.exports = app;
