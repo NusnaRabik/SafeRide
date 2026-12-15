@@ -1,42 +1,43 @@
-// Temporary in-memory "API". Replace with a real HTTPS call to the backend later.
+import { api } from './apiClient';
 
-const at = (daysAgo, hour, minute) => {
-  const d = new Date();
-  d.setDate(d.getDate() - daysAgo);
-  d.setHours(hour, minute, 0, 0);
-  return d.toISOString();
-};
+// The history screen expects:
+//   { id: '12', startedAt, durationMins, distanceKm: number, start: 'Home', end: 'Campus', hasGps }
+// The backend stores durationS, may have no distance or place names, and uses numeric ids.
 
-const rides = [
-  {
-    id: 'r1',
-    startedAt: at(0, 8, 45),
-    durationMins: 28,
-    distanceKm: 14.2,
-    start: 'Home (Baseline Road)',
-    end: 'University Campus',
-    hasGps: true,
-  },
-  {
-    id: 'r2',
-    startedAt: at(1, 17, 20),
-    durationMins: 15,
-    distanceKm: 6.8,
-    start: 'University Campus',
-    end: 'City Center Hub',
-    hasGps: true,
-  },
-  {
-    id: 'r3',
-    startedAt: new Date(2026, 9, 12, 7, 15).toISOString(),
-    durationMins: 45,
-    distanceKm: 21.6,
-    start: 'Home (Baseline Road)',
-    end: 'North Ring District',
-    hasGps: false,
-  },
-];
+const toApp = (r) => ({
+  id: String(r.id),
+  startedAt: r.startedAt,
+  durationMins: r.durationS ? Math.max(1, Math.round(r.durationS / 60)) : 0,
+  distanceKm: r.distanceKm ?? 0, // 0 when the distance was not recorded
+  start: r.startLabel || '',
+  end: r.endLabel || '',
+  hasGps: r.hasGps,
+});
 
-const delay = (v) => new Promise((r) => setTimeout(() => r(v), 150));
+// Finished rides, newest first (a ride still in progress is not history yet)
+export async function fetchRides() {
+  const { rides } = await api.get('/rides');
+  return rides.filter((r) => r.status === 'COMPLETED').map(toApp);
+}
 
-export const fetchRides = () => delay([...rides].sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt)));
+// ---- used by the Active Ride screen --------------------------------------
+
+// Starts a ride. If one was already running (e.g. the app was closed mid-ride) it is resumed.
+// `elapsedS` = seconds since the ride began, by the SERVER's clock, so the timer is right
+// even if the phone's clock is off.  Optional: { startLat, startLng, startLabel }
+export async function startRide(extra = {}) {
+  const { ride, resumed } = await api.post('/rides/start', extra);
+  return { id: String(ride.id), startedAt: ride.startedAt, elapsedS: ride.elapsedS ?? 0, resumed };
+}
+
+// Optional: { distanceKm, startLat, startLng, startLabel, endLat, endLng, endLabel }
+export async function endRide(id, extra = {}) {
+  const { ride } = await api.post(`/rides/${id}/end`, extra);
+  return toApp(ride);
+}
+
+// The ride in progress, or null
+export async function fetchActiveRide() {
+  const { ride } = await api.get('/rides/active');
+  return ride ? { id: String(ride.id), startedAt: ride.startedAt } : null;
+}

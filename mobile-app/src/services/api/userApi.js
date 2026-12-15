@@ -1,4 +1,12 @@
-// Temporary in-memory "API". Later: GET /users/me from the backend.
-const delay = (v) => new Promise((r) => setTimeout(() => r(v), 100));
+import { api } from './apiClient';
 
-export const fetchCurrentUser = () => delay({ name: 'Nusna' });
+// Used for the Home greeting ("Hi, Nusna"), so only the first name is returned.
+export async function fetchCurrentUser() {
+  try {
+    const { user } = await api.get('/auth/me');
+    return { name: (user.name || '').trim().split(/\s+/)[0] || '' };
+  } catch {
+    // A missing greeting should never break Home. (An expired login is handled by apiClient.)
+    return { name: '' };
+  }
+}

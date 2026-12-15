@@ -11,17 +11,28 @@ const sortByPriority = (list) =>
 export default function useContacts() {
   const [contacts, setContacts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    const data = await api.fetchContacts();
-    setContacts(sortByPriority(data));
-    setLoading(false);
+  // silent = refresh in the background without showing the loading state
+  const load = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
+    try {
+      const data = await api.fetchContacts();
+      setContacts(sortByPriority(data));
+      setError(null);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  // Call when a screen comes back into view so it sees contacts added elsewhere
+  const reload = useCallback(() => load({ silent: true }), [load]);
 
   const addContact = async (data) => {
     const created = await api.createContact(data);
@@ -38,5 +49,5 @@ export default function useContacts() {
     setContacts((prev) => prev.filter((c) => c.id !== id));
   };
 
-  return { contacts, loading, addContact, editContact, deleteContact };
+  return { contacts, loading, error, reload, addContact, editContact, deleteContact };
 }

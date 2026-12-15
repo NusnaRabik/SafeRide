@@ -1,20 +1,24 @@
-import React, { useRef } from 'react';
-import { ScrollView, View, Text, Pressable, Linking, StyleSheet } from 'react-native';
+import React from 'react';
+import { ScrollView, View, Text, Pressable, Linking, ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
 import PulseDot from '../../components/incidents/PulseDot';
+import useIncidentDetail from '../../hooks/useIncidentDetail';
 
-// Mock data for the frontend demo
-const ALERT = {
-  rider: { name: 'Kasun Perera', phone: '+94 77 234 5678' },
-  incident: 'Possible motorcycle accident',
-  place: 'Galle Road, Colombo 03',
-  lat: 6.9271,
-  lng: 79.8612,
+// Sample content for when the screen is opened without an incident (demo shortcut)
+const DEMO = {
+  rider: { name: 'Kasun Perera', phone: '+94772345678' },
+  incident: { trigger: 'AUTO', detectedAt: new Date().toISOString(), lat: 6.9271, lng: 79.8612, address: 'Galle Road, Colombo 03' },
 };
 
-const initials = (name) => name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+const initials = (name) => (name || '?').split(' ').filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+
+// +94771234567 -> +94 77 123 4567
+const formatPhone = (p) => {
+  const m = /^\+94(\d{2})(\d{3})(\d{4})$/.exec(p || '');
+  return m ? `+94 ${m[1]} ${m[2]} ${m[3]}` : p || '';
+};
 
 function Row({ icon, label, value, first }) {
   return (
@@ -28,105 +32,170 @@ function Row({ icon, label, value, first }) {
   );
 }
 
-export default function EmergencyContactAlertScreen({ navigation }) {
-  const when = useRef(new Date()).current;
-  const date = when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  const time = when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  const coords = `${ALERT.lat.toFixed(4)}° N, ${ALERT.lng.toFixed(4)}° E`;
+// What an emergency contact sees when someone they look after has an accident.
+// Opened with { incidentId } from the Accident History list (push notifications will open it too).
+export default function EmergencyContactAlertScreen({ navigation, route }) {
+  const { incidentId } = route?.params || {};
+  // refresh while open, so the contact sees it when the rider marks themselves safe
+  const { detail, loading, error, reload } = useIncidentDetail(incidentId, { pollMs: 5000 });
+
+  const data = incidentId ? detail : DEMO;
+  const incident = data?.incident;
+  const rider = data?.rider;
+
+  const hasLocation = incident && incident.lat != null && incident.lng != null;
+  const when = incident ? new Date(incident.detectedAt) : null;
+  const date = when ? when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const time = when ? when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
+  const coords = hasLocation ? `${incident.lat.toFixed(4)}° N, ${incident.lng.toFixed(4)}° E` : '';
+  const place = incident?.address || (hasLocation ? 'Location from the rider’s device' : 'Location not available');
 
   const openDirections = () =>
-    Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${ALERT.lat},${ALERT.lng}`);
+    Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${incident.lat},${incident.lng}`);
+  const callRider = () => Linking.openURL(`tel:${rider.phone}`);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      {/* Demo-only back button (remove if this screen is opened from a push notification) */}
       <Pressable style={styles.back} onPress={() => navigation?.goBack()} accessibilityLabel="Back">
         <MaterialIcons name="arrow-back" size={24} color={colors.primary} />
       </Pressable>
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Alert header */}
-        <View style={styles.hero}>
-          <View style={styles.heroIconWrap}>
-            <PulseDot color={colors.error} size={80} maxScale={1.4} startOpacity={0.2} solid={false} style={styles.heroPulse} />
-            <View style={styles.heroIcon}>
-              <MaterialIcons name="warning" size={44} color={colors.error} />
-            </View>
-          </View>
-          <Text style={styles.heroTitle}>MOTORCYCLE ACCIDENT ALERT</Text>
-          <Text style={styles.heroSub}>An accident has been detected involving your emergency contact.</Text>
+      {incidentId && loading && (
+        <View style={styles.center}>
+          <ActivityIndicator color={colors.primary} />
         </View>
+      )}
 
-        {/* Person involved */}
-        <View style={styles.card}>
-          <Text style={styles.cardLabel}>PERSON INVOLVED</Text>
-          <View style={styles.person}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{initials(ALERT.rider.name)}</Text>
+      {incidentId && !loading && !data && (
+        <View style={styles.center}>
+          <Text style={styles.errorText}>
+            {error?.status === 404 ? 'This alert is no longer available.' : "Couldn't load this alert. Check your connection."}
+          </Text>
+          {error?.status !== 404 && (
+            <Pressable style={styles.retry} onPress={reload}>
+              <Text style={styles.retryText}>Try again</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+
+      {data && (
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          {incident.status === 'RESOLVED' && (
+            <View style={styles.resolved}>
+              <MaterialIcons name="check-circle" size={22} color={colors.secondary} />
+              <Text style={styles.resolvedText}>
+                Update: {rider.name.split(' ')[0]} has marked themselves safe.
+              </Text>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.personName} numberOfLines={1}>{ALERT.rider.name}</Text>
-              <View style={styles.phoneRow}>
-                <MaterialIcons name="phone" size={18} color={colors.primary} />
-                <Text style={styles.phone}>{ALERT.rider.phone}</Text>
+          )}
+
+          {/* Alert header */}
+          <View style={styles.hero}>
+            <View style={styles.heroIconWrap}>
+              <PulseDot color={colors.error} size={80} maxScale={1.4} startOpacity={0.2} solid={false} style={styles.heroPulse} />
+              <View style={styles.heroIcon}>
+                <MaterialIcons name="warning" size={44} color={colors.error} />
+              </View>
+            </View>
+            <Text style={styles.heroTitle}>
+              {incident.trigger === 'MANUAL_SOS' ? 'SOS ALERT' : 'MOTORCYCLE ACCIDENT ALERT'}
+            </Text>
+            <Text style={styles.heroSub}>
+              {incident.trigger === 'MANUAL_SOS'
+                ? 'Your emergency contact has sent an SOS.'
+                : 'An accident has been detected involving your emergency contact.'}
+            </Text>
+          </View>
+
+          {/* Person involved */}
+          <View style={styles.card}>
+            <Text style={styles.cardLabel}>PERSON INVOLVED</Text>
+            <View style={styles.person}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{initials(rider.name)}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.personName} numberOfLines={1}>{rider.name}</Text>
+                <View style={styles.phoneRow}>
+                  <MaterialIcons name="phone" size={18} color={colors.primary} />
+                  <Text style={styles.phone}>{formatPhone(rider.phone)}</Text>
+                </View>
               </View>
             </View>
           </View>
-        </View>
 
-        {/* Incident details */}
-        <View style={styles.card}>
-          <View style={styles.cardHead}>
-            <Text style={styles.cardLabelPlain}>INCIDENT DETAILS</Text>
-            <View style={styles.chip}>
-              <Text style={styles.chipText}>LOCATION AVAILABLE</Text>
+          {/* Incident details */}
+          <View style={styles.card}>
+            <View style={styles.cardHead}>
+              <Text style={styles.cardLabelPlain}>INCIDENT DETAILS</Text>
+              {hasLocation && (
+                <View style={styles.chip}>
+                  <Text style={styles.chipText}>LOCATION AVAILABLE</Text>
+                </View>
+              )}
+            </View>
+            <Row first label="Incident" value={incident.trigger === 'MANUAL_SOS' ? 'SOS sent by rider' : 'Possible motorcycle accident'} />
+            <Row label="Date" value={date} />
+            <Row icon="schedule" label="Time" value={time} />
+            <Row icon="pin-drop" label="Location" value={place} />
+          </View>
+
+          {/* Info */}
+          <View style={styles.info}>
+            <View style={styles.infoIcon}>
+              <MaterialIcons name="info-outline" size={20} color={colors.onPrimary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.infoTitle}>Emergency notification received</Text>
+              <Text style={styles.infoText}>
+                You are receiving this alert because you are listed as an emergency contact for this rider.
+              </Text>
             </View>
           </View>
-          <Row first label="Incident" value={ALERT.incident} />
-          <Row label="Date" value={date} />
-          <Row icon="schedule" label="Time" value={time} />
-          <Row icon="pin-drop" label="Location" value={ALERT.place} />
-        </View>
 
-        {/* Info */}
-        <View style={styles.info}>
-          <View style={styles.infoIcon}>
-            <MaterialIcons name="info-outline" size={20} color={colors.onPrimary} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.infoTitle}>Emergency notification received</Text>
-            <Text style={styles.infoText}>
-              You are receiving this alert because you are listed as an emergency contact for this rider.
-            </Text>
-          </View>
-        </View>
-
-        {/* Map preview (placeholder: swap for react-native-maps later) */}
-        <View style={[styles.card, { padding: 0, overflow: 'hidden', gap: 0 }]}>
-          <View style={styles.map}>
-            <MaterialIcons name="map" size={96} color="rgba(18,59,93,0.12)" style={StyleSheet.absoluteFill} />
-            <View style={styles.pin}>
-              <MaterialIcons name="navigation" size={24} color="#fff" />
+          {/* Map preview (placeholder: swap for react-native-maps later) */}
+          {hasLocation && (
+            <View style={[styles.card, { padding: 0, overflow: 'hidden', gap: 0 }]}>
+              <View style={styles.map}>
+                <MaterialIcons name="map" size={96} color="rgba(18,59,93,0.12)" style={StyleSheet.absoluteFill} />
+                <View style={styles.pin}>
+                  <MaterialIcons name="navigation" size={24} color="#fff" />
+                </View>
+              </View>
+              <View style={styles.mapBar}>
+                <MaterialIcons name="location-on" size={20} color={colors.primary} />
+                <Text style={styles.mapText} numberOfLines={1}>GPS: {coords}</Text>
+              </View>
             </View>
-          </View>
-          <View style={styles.mapBar}>
-            <MaterialIcons name="location-on" size={20} color={colors.primary} />
-            <Text style={styles.mapText} numberOfLines={1}>GPS: {coords} • {ALERT.place}</Text>
-          </View>
-        </View>
+          )}
 
-        {/* Directions */}
-        <Pressable
-          style={({ pressed }) => [styles.cta, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}
-          onPress={openDirections}
-          accessibilityRole="button"
-          accessibilityLabel="Get directions to the incident"
-        >
-          <MaterialIcons name="near-me" size={22} color={colors.onPrimary} />
-          <Text style={styles.ctaText}>Get Directions</Text>
-        </Pressable>
-        <Text style={styles.ctaHint}>Opens maps navigation to the incident coordinates</Text>
-      </ScrollView>
+          {/* Actions */}
+          {hasLocation && (
+            <>
+              <Pressable
+                style={({ pressed }) => [styles.cta, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}
+                onPress={openDirections}
+                accessibilityRole="button"
+                accessibilityLabel="Get directions to the incident"
+              >
+                <MaterialIcons name="near-me" size={22} color={colors.onPrimary} />
+                <Text style={styles.ctaText}>Get Directions</Text>
+              </Pressable>
+              <Text style={styles.ctaHint}>Opens maps navigation to the incident coordinates</Text>
+            </>
+          )}
+          <Pressable
+            style={({ pressed }) => [styles.ctaSecondary, pressed && { opacity: 0.9 }]}
+            onPress={callRider}
+            accessibilityRole="button"
+            accessibilityLabel={`Call ${rider.name}`}
+          >
+            <MaterialIcons name="call" size={22} color={colors.primary} />
+            <Text style={styles.ctaSecondaryText}>Call {rider.name.split(' ')[0]}</Text>
+          </Pressable>
+        </ScrollView>
+      )}
     </SafeAreaView>
   );
 }
@@ -134,7 +203,17 @@ export default function EmergencyContactAlertScreen({ navigation }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   back: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginLeft: spacing.xs },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, gap: spacing.md },
+  errorText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.onSurfaceVariant, textAlign: 'center' },
+  retry: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.primary },
+  retryText: { fontFamily: fonts.manropeBold, fontSize: 14, color: colors.onPrimary },
   content: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.lg },
+
+  resolved: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: 'rgba(134,249,188,0.35)',
+    borderRadius: radius.xl, padding: spacing.md,
+  },
+  resolvedText: { flex: 1, fontFamily: fonts.manropeBold, fontSize: 15, color: colors.secondary },
 
   hero: { alignItems: 'center', gap: spacing.xs },
   heroIconWrap: { width: 80, height: 80, marginBottom: 4 },
@@ -201,4 +280,9 @@ const styles = StyleSheet.create({
   },
   ctaText: { fontFamily: fonts.manropeBold, fontSize: 20, color: colors.onPrimary },
   ctaHint: { fontFamily: fonts.body, fontSize: 14, color: colors.onSurfaceVariant, textAlign: 'center', marginTop: -spacing.xs },
+  ctaSecondary: {
+    height: 52, borderRadius: radius.lg, borderWidth: 2, borderColor: colors.primary,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs,
+  },
+  ctaSecondaryText: { fontFamily: fonts.manropeBold, fontSize: 17, color: colors.primary },
 });
