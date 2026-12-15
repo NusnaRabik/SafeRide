@@ -1,4 +1,6 @@
 import React from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback } from 'react';   // add useCallback to your existing 'react' import instead if you have one
 import { ScrollView, View, Text, Pressable, Alert, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -14,7 +16,8 @@ import SosCard from '../../components/home/SosCard';
 export default function HomeScreen({ navigation }) {
   const user = useCurrentUser();
   const helmet = useHelmet();
-  const { contacts } = useContacts();
+  const { contacts, reload } = useContacts();
+  useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
   // Pair Helmet → Pre-Ride Check (pair, verify internet + contact, then start the ride)
   const handlePairHelmet = () => {

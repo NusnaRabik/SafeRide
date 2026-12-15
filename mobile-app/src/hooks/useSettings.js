@@ -12,10 +12,15 @@ export default function useSettings() {
     };
   }, []);
 
-  // Update the switch immediately, then save in the background
-  const setSetting = (key, value) => {
+  // Update the switch immediately, save in the background, and undo it if saving fails
+  const setSetting = async (key, value) => {
+    const previous = settings[key];
     setSettings((prev) => ({ ...prev, [key]: value }));
-    api.saveSetting(key, value);
+    try {
+      await api.saveSetting(key, value);
+    } catch {
+      setSettings((prev) => ({ ...prev, [key]: previous }));
+    }
   };
 
   return { settings, setSetting };
