@@ -1,8 +1,3 @@
-// Manage helmets from the command line (there is no admin screen).
-//   npm run device -- add SR-0002          create a helmet; prints the pairing code for its label
-//   npm run device -- add SR-0002 --no-code  create without a pairing code
-//   npm run device -- list                 show every helmet and who owns it
-//   npm run device -- release SR-0001      unpair a helmet (so someone else can pair it)
 require('dotenv').config({ quiet: true });
 const crypto = require('crypto');
 const { sequelize, Device, User } = require('../src/models');

@@ -1,7 +1,5 @@
 const { DataTypes } = require('sequelize');
 
-// Raw log of everything the helmet sends. Rows are only ever inserted, never edited
-// (except incident_id, which links a reading to the incident it triggered).
 module.exports = (sequelize) =>
   sequelize.define(
     'DeviceReading',

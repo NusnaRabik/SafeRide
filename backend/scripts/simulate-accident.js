@@ -1,5 +1,3 @@
-// Writes a fake accident to the REAL Firebase node, to test the whole listener path.
-// Needs serviceAccountKey.json. Usage: npm run simulate:accident
 require('dotenv').config({ quiet: true });
 const { getFirebase } = require('../src/config/firebase');
 

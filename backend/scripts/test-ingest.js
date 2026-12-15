@@ -1,6 +1,3 @@
-// Pushes a fake helmet reading straight into the database (no Firebase needed).
-// Usage:  npm run test:ingest            -> accident
-//         node scripts/test-ingest.js cancel
 require('dotenv').config({ quiet: true });
 const { sequelize } = require('../src/models');
 const { ingestReading } = require('../src/services/readingService');

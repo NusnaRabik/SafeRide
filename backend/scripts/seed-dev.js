@@ -1,5 +1,3 @@
-// Creates a test rider, a paired helmet (SR-0001) and two emergency contacts.
-// Safe to run more than once.  Usage: npm run seed:dev
 require('dotenv').config({ quiet: true });
 const bcrypt = require('bcryptjs');
 const { sequelize, User, UserSetting, Device, EmergencyContact } = require('../src/models');

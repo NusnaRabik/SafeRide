@@ -9,8 +9,6 @@ const dedupeMs = () => (Number(process.env.INCIDENT_DEDUPE_MINUTES) || 10) * 60 
 
 // ---- helpers -------------------------------------------------------------
 
-// Conditional status change: only succeeds if the incident is still in one of the
-// expected states. This is what stops "I'M OK" and the countdown timer from both winning.
 async function transition(id, from, values, event, t) {
   const [changed] = await Incident.update(values, {
     where: { id, status: { [Op.in]: from } },

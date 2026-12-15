@@ -4,7 +4,7 @@
   "description": "SafeRide backend: REST API, MySQL database and Firebase ingestion worker",
   "main": "src/server.js",
   "private": true,
-
+  
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",

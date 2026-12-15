@@ -6,6 +6,7 @@ const asyncHandler = require('../utils/asyncHandler');
 
 // A helmet counts as online if the backend heard from it this recently
 const ONLINE_MS = 10 * 60 * 1000;
+
 // A ride still "active" after this long was abandoned (see rideController); it must not block anything
 const ABANDONED_AFTER_MS = 12 * 60 * 60 * 1000;
 

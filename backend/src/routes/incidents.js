@@ -8,12 +8,6 @@ router.use(auth);
 // GET  /api/incidents              rider's incident history
 router.get('/', ctrl.getMyIncidents);
 
-// GET  /api/incidents/pending      the alert waiting for the rider's answer, or null   (BEFORE /:id)
-router.get('/pending', ctrl.getPending);
-
-// GET  /api/incidents/received     active alerts I received as an emergency contact   (BEFORE /:id)
-router.get('/received', ctrl.getReceived);
-
 // POST /api/incidents/sos          manual SOS from the app   (declared BEFORE /:id)
 router.post('/sos', ctrl.sos);
 

@@ -1,6 +1,5 @@
 require('dotenv').config({ quiet: true });
 
-// Used by BOTH the app (models/index.js) and sequelize-cli (migrations)
 const base = {
   username: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
