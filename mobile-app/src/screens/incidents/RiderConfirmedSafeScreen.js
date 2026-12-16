@@ -3,8 +3,11 @@ import { View, Text, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { fonts } from '../../constants/theme';
 import IncidentResultLayout from '../../components/incidents/IncidentResultLayout';
+import useReturnTarget from '../../hooks/useReturnTarget';
 
 export default function RiderConfirmedSafeScreen({ navigation }) {
+  const { returnLabel, returnIcon, goBack } = useReturnTarget(navigation);
+
   return (
     <IncidentResultLayout
       tone="safe"
@@ -14,7 +17,9 @@ export default function RiderConfirmedSafeScreen({ navigation }) {
       description="You've confirmed that you're safe. The pending automatic emergency alert has been cancelled."
       ringIcon="check"
       ringLabel="YOU’RE SAFE"
-      onReturn={() => navigation.navigate('ActiveRide')}
+      returnLabel={returnLabel}
+      returnIcon={returnIcon}
+      onReturn={goBack}
     >
       <View style={styles.card}>
         <MaterialIcons name="info-outline" size={20} color="#94a3b8" style={{ marginTop: 2 }} />

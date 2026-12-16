@@ -1,28 +1,42 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ScrollView, View, Text, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
 import useHelmet from '../../hooks/useHelmet';
 import useContacts from '../../hooks/useContacts';
+import { checkServerReachable } from '../../services/api/devicesApi';
+import PairHelmetModal from '../../components/helmet/PairHelmetModal';
 
 const ERROR_ON_CONTAINER = '#93000a';
 
-function CheckRow({ icon, errorIcon, title, subtitle, errorTitle, errorSubtitle, ok, onPress, actionLabel, onAction, busy, actionSecondary }) {
-  const Wrapper = ok && onPress ? Pressable : View;
+function CheckRow({
+  icon, errorIcon, title, subtitle, errorTitle, errorSubtitle, ok, checking,
+  onPress, actionLabel, onAction, busy, actionSecondary,
+}) {
+  const tappable = ok && !!onPress;
+  const Wrapper = tappable ? Pressable : View;
+  const showOk = ok && !checking;
   return (
-    <Wrapper style={styles.row} {...(ok && onPress ? { onPress } : {})}>
+    <Wrapper style={styles.row} {...(tappable ? { onPress } : {})}>
       <View style={styles.rowLeft}>
-        <View style={[styles.rowIcon, !ok && styles.rowIconError]}>
-          <MaterialIcons name={ok ? icon : errorIcon || icon} size={24} color={ok ? colors.primary : colors.error} />
+        <View style={[styles.rowIcon, !ok && !checking && styles.rowIconError]}>
+          <MaterialIcons
+            name={ok || checking ? icon : errorIcon || icon}
+            size={24}
+            color={ok || checking ? colors.primary : colors.error}
+          />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.rowTitle} numberOfLines={1}>{ok ? title : errorTitle}</Text>
-          <Text style={styles.rowSub} numberOfLines={2}>{ok ? subtitle : errorSubtitle}</Text>
+          <Text style={styles.rowTitle} numberOfLines={1}>{checking ? title : ok ? title : errorTitle}</Text>
+          <Text style={styles.rowSub} numberOfLines={2}>{checking ? 'Checking\u2026' : ok ? subtitle : errorSubtitle}</Text>
         </View>
       </View>
 
-      {ok ? (
+      {checking ? (
+        <ActivityIndicator color={colors.primary} />
+      ) : showOk ? (
         <View style={styles.okBadge}>
           <MaterialIcons name="check" size={20} color={colors.secondary} />
         </View>
@@ -50,62 +64,42 @@ function CheckRow({ icon, errorIcon, title, subtitle, errorTitle, errorSubtitle,
 }
 
 export default function PreRideCheckScreen({ navigation }) {
-  const helmet = useHelmet();
-  const { contacts } = useContacts();
+  const helmet = useHelmet(); // refreshes itself whenever this screen is shown
+  const { contacts, loading: contactsLoading, reload: reloadContacts } = useContacts();
 
-  // null = follow the real hook value; true/false = demo override
-  const [helmetOverride, setHelmetOverride] = useState(null);
-  const [contactOverride, setContactOverride] = useState(null);
-  const [internetOk, setInternetOk] = useState(true);
-  const [pairing, setPairing] = useState(false);
+  const [internetOk, setInternetOk] = useState(null); // null = not checked yet
   const [checkingNet, setCheckingNet] = useState(false);
+  const [pairOpen, setPairOpen] = useState(false);
   const [starting, setStarting] = useState(false);
-  const timers = useRef([]);
 
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-  const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
+  // "Internet" here means: can this phone reach the SafeRide server? Alerts depend on that.
+  const runInternetCheck = useCallback(async () => {
+    setCheckingNet(true);
+    setInternetOk(await checkServerReachable());
+    setCheckingNet(false);
+  }, []);
 
-  const helmetOk = helmetOverride ?? !!helmet.connected;
-  const contactOk = contactOverride ?? contacts.length > 0;
-  const allOk = helmetOk && internetOk && contactOk;
+  // Re-check everything each time the screen comes back into view (e.g. after adding a contact)
+  useFocusEffect(
+    useCallback(() => {
+      reloadContacts();
+      runInternetCheck();
+    }, [reloadContacts, runInternetCheck])
+  );
+
+  const helmetOk = helmet.paired;
+  const contactOk = contacts.length > 0;
+  const checking = helmet.loading || contactsLoading || internetOk === null;
+  const allOk = !checking && helmetOk && internetOk === true && contactOk;
 
   // Home / Profile are tabs inside "Main", so target the nested screen explicitly
   const goHome = () => navigation.navigate('Main', { screen: 'Home' });
   const openProfile = () => navigation.navigate('Main', { screen: 'Profile' });
 
-  // Simulated pairing (TODO backend/BLE phase: real Bluetooth pairing)
-  const handlePair = () => {
-    setPairing(true);
-    later(() => {
-      setHelmetOverride(true);
-      setPairing(false);
-    }, 1200);
-  };
-
-  // Simulated internet re-check (TODO: use NetInfo later)
-  const handleCheckInternet = () => {
-    setCheckingNet(true);
-    later(() => {
-      setInternetOk(true);
-      setCheckingNet(false);
-    }, 900);
-  };
-
-  const showReady = () => {
-    setHelmetOverride(true);
-    setContactOverride(true);
-    setInternetOk(true);
-  };
-  const showIssues = () => {
-    setHelmetOverride(false);
-    setContactOverride(false);
-    setInternetOk(false);
-  };
-
   const handleStart = () => {
     if (!allOk || starting) return;
     setStarting(true);
-    later(() => navigation.replace('ActiveRide'), 600);
+    navigation.replace('ActiveRide');
   };
 
   return (
@@ -139,20 +133,13 @@ export default function PreRideCheckScreen({ navigation }) {
           <Text style={styles.subtitle}>Make sure everything is ready before your ride.</Text>
         </View>
 
-        {/* Demo toggle */}
-        <View style={styles.segment}>
-          <Pressable style={[styles.segBtn, allOk && styles.segBtnActive]} onPress={showReady}>
-            <MaterialIcons name="check-circle" size={18} color={colors.secondary} />
-            <Text style={[styles.segText, allOk && styles.segTextActive]}>Ready to Ride</Text>
-          </Pressable>
-          <Pressable style={[styles.segBtn, !allOk && styles.segBtnActive]} onPress={showIssues}>
-            <MaterialIcons name="warning" size={18} color={colors.error} />
-            <Text style={[styles.segText, !allOk && styles.segTextActive]}>Check Issues</Text>
-          </Pressable>
-        </View>
-
         {/* Status banner */}
-        {allOk ? (
+        {checking ? (
+          <View style={[styles.banner, { backgroundColor: colors.surfaceContainer }]}>
+            <ActivityIndicator color={colors.primary} />
+            <Text style={[styles.bannerTitle, { color: colors.primary, fontSize: 18 }]}>Checking your setup{'\u2026'}</Text>
+          </View>
+        ) : allOk ? (
           <View style={[styles.banner, { backgroundColor: 'rgba(134,249,188,0.3)' }]}>
             <View style={[styles.bannerIcon, { backgroundColor: colors.secondaryContainer }]}>
               <MaterialIcons name="verified" size={26} color="#002112" />
@@ -184,13 +171,13 @@ export default function PreRideCheckScreen({ navigation }) {
           <CheckRow
             icon="sports-motorsports"
             title="Helmet Connected"
-            subtitle="SafeRide helmet connected to your phone"
-            errorTitle="Helmet Not Connected"
+            subtitle={`Helmet ${helmet.deviceUid || ''} linked to your account`}
+            errorTitle="Helmet Not Paired"
             errorSubtitle="Pair your SafeRide helmet before starting your ride."
             ok={helmetOk}
+            checking={helmet.loading}
             actionLabel="Pair Helmet"
-            onAction={handlePair}
-            busy={pairing}
+            onAction={() => setPairOpen(true)}
           />
           <View style={styles.divider} />
           <CheckRow
@@ -199,11 +186,12 @@ export default function PreRideCheckScreen({ navigation }) {
             title="Internet Connection"
             subtitle="Needed to send emergency alerts"
             errorTitle="No Internet Connection"
-            errorSubtitle="Connect your phone so emergency alerts can be sent."
-            ok={internetOk}
+            errorSubtitle="Can't reach SafeRide. Alerts need a connection."
+            ok={internetOk === true}
+            checking={internetOk === null}
             actionLabel="Check Internet"
             actionSecondary
-            onAction={handleCheckInternet}
+            onAction={runInternetCheck}
             busy={checkingNet}
           />
           <View style={styles.divider} />
@@ -215,6 +203,7 @@ export default function PreRideCheckScreen({ navigation }) {
             errorTitle="Emergency Contact Missing"
             errorSubtitle="Add an emergency contact before starting your ride."
             ok={contactOk}
+            checking={contactsLoading}
             onPress={() => navigation.navigate('EmergencyContacts')}
             actionLabel="Add Contact"
             onAction={() => navigation.navigate('EmergencyContacts')}
@@ -263,12 +252,14 @@ export default function PreRideCheckScreen({ navigation }) {
 
           <View style={styles.footNote}>
             <MaterialIcons name={allOk ? 'shield' : 'info'} size={16} color={allOk ? colors.onSurfaceVariant : colors.error} />
-            <Text style={[styles.footText, !allOk && { color: colors.error }]}>
+            <Text style={[styles.footText, !allOk && !checking && { color: colors.error }]}>
               {allOk ? 'Accident detection is active during your ride.' : 'Complete all safety checks to enable ride tracking'}
             </Text>
           </View>
         </View>
       </ScrollView>
+
+      <PairHelmetModal visible={pairOpen} onClose={() => setPairOpen(false)} onSubmit={helmet.pair} />
     </SafeAreaView>
   );
 }
@@ -284,15 +275,6 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.md, paddingBottom: 48, gap: spacing.lg },
   heading: { fontFamily: fonts.manropeBold, fontSize: 28, lineHeight: 36, letterSpacing: -0.5, color: colors.primary },
   subtitle: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.onSurfaceVariant },
-
-  segment: { flexDirection: 'row', backgroundColor: colors.surfaceContainerHigh, padding: 4, borderRadius: radius.xl, ...shadow },
-  segBtn: {
-    flex: 1, paddingVertical: 8, borderRadius: radius.lg, flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'center', gap: 6,
-  },
-  segBtnActive: { backgroundColor: colors.surfaceLowest, ...shadow },
-  segText: { fontFamily: fonts.manropeBold, fontSize: 14, letterSpacing: 0.4, color: colors.onSurfaceVariant },
-  segTextActive: { color: colors.primary },
 
   banner: { borderRadius: radius.xl, padding: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   bannerIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },

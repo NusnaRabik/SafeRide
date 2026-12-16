@@ -1,22 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import * as api from '../services/api/incidentsApi';
 
 export default function useIncidents() {
   const [incidents, setIncidents] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let active = true;
-    api.fetchIncidents().then((data) => {
-      if (active) {
-        setIncidents(data);
-        setLoading(false);
-      }
-    });
-    return () => {
-      active = false;
-    };
+  const load = useCallback(async () => {
+    try {
+      setIncidents(await api.fetchIncidents());
+    } catch {
+      // keep what is already shown
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  return { incidents, loading };
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // Call when the screen comes back into view, so new incidents appear
+  return { incidents, loading, reload: load };
 }

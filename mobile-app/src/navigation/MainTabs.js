@@ -12,12 +12,12 @@ import ProfileScreen from '../screens/profile/ProfileScreen';
 
 const Tab = createBottomTabNavigator();
 
-// TODO: show the red dot only when there are unread alerts
+// TODO: Show the red dot only when there are unread alerts.
 const HAS_UNREAD_ALERTS = true;
 
 const TABS = [
   { name: 'Home', label: 'Home', icon: 'home', component: HomeScreen },
-  { name: 'Ride', label: 'Ride', icon: 'speed' },
+  { name: 'Ride', label: 'Ride', icon: 'speed', component: HomeScreen },
   {
     name: 'Alerts',
     label: 'Alerts',
@@ -55,7 +55,7 @@ export default function MainTabs({ navigation }) {
         <Tab.Screen
           key={t.name}
           name={t.name}
-          component={t.component || HomeScreen}
+          component={t.component}
           listeners={
             t.name === 'Ride'
               ? {
