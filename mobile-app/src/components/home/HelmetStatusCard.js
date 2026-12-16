@@ -5,7 +5,7 @@ import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
 import StatusPill from '../common/StatusPill';
 import AppButton from '../common/AppButton';
 
-export default function HelmetStatusCard({ connected, batteryPercent, onPress }) {
+export default function HelmetStatusCard({ connected, paired, batteryPercent, onPress }) {
   const hasBattery = connected && batteryPercent != null;
 
   return (
@@ -20,7 +20,7 @@ export default function HelmetStatusCard({ connected, batteryPercent, onPress })
             <Text style={styles.deviceName} numberOfLines={1}>Your SafeRide Helmet</Text>
           </View>
         </View>
-        <StatusPill label={connected ? 'Connected' : 'Not connected'} tone={connected ? 'success' : 'neutral'} />
+        <StatusPill label={connected ? 'Connected' : 'Offline'} tone={connected ? 'success' : 'neutral'} />
       </View>
 
       <View style={styles.batteryRow}>
@@ -36,7 +36,7 @@ export default function HelmetStatusCard({ connected, batteryPercent, onPress })
       </View>
 
       <AppButton
-        label={connected ? 'Manage Helmet' : 'Pair Helmet'}
+        label={paired ? 'Manage Helmet' : 'Pair Helmet'}
         icon="bluetooth"
         variant="solid"
         onPress={onPress}

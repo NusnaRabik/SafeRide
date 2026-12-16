@@ -17,7 +17,7 @@ import { sendSos } from '../../services/api/incidentsApi';
 
 export default function HomeScreen({ navigation }) {
   const user = useCurrentUser();
-  const helmet = useHelmet();
+  const helmet = useHelmet(5000);
   const [manageOpen, setManageOpen] = React.useState(false);
   const { contacts, loading, error, reload } = useContacts();
   useFocusEffect(useCallback(() => { reload(); }, [reload]));
@@ -55,8 +55,8 @@ export default function HomeScreen({ navigation }) {
       key: 'helmet',
       icon: 'bluetooth',
       title: 'Helmet connected',
-      subtitle: 'Bluetooth connection',
-      done: helmet.connected,
+      subtitle: 'Helmet activity',
+      done: helmet.online,
       onPress: handlePairHelmet,
     },
     {
@@ -109,7 +109,8 @@ export default function HomeScreen({ navigation }) {
         </Pressable>
 
         <HelmetStatusCard
-          connected={helmet.connected}
+          connected={helmet.online}
+          paired={helmet.paired}
           batteryPercent={helmet.batteryPercent}
           onPress={helmet.paired ? () => setManageOpen(true) : handlePairHelmet}
         />

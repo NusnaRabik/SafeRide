@@ -5,8 +5,7 @@ const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { normalizePhone, isValidPhone } = require('../utils/phone');
 
-// A helmet counts as "connected" if the backend heard from it this recently
-const HELMET_ONLINE_MS = 10 * 60 * 1000;
+const helmetOnline = require('../utils/helmetOnline');
 
 async function profileJson(user) {
   const device = await Device.findOne({ where: { userId: user.id }, order: [['lastSeenAt', 'DESC']] });
@@ -18,7 +17,7 @@ async function profileJson(user) {
     accountType: 'Rider Account',
     // No email/phone verification exists yet, so we do not claim the account is verified
     verified: false,
-    connected: !!(device && device.lastSeenAt && Date.now() - new Date(device.lastSeenAt).getTime() < HELMET_ONLINE_MS),
+    connected: helmetOnline(device?.lastSeenAt),
   };
 }
 
