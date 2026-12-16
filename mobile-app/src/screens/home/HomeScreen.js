@@ -10,6 +10,7 @@ import useHelmet from '../../hooks/useHelmet';
 import useContacts from '../../hooks/useContacts';
 import HomeHeader from '../../components/home/HomeHeader';
 import HelmetStatusCard from '../../components/home/HelmetStatusCard';
+import HelmetConnectedPopup from '../../components/home/HelmetConnectedPopup';
 import ManageHelmetModal from '../../components/helmet/ManageHelmetModal';
 import ReadinessCard from '../../components/home/ReadinessCard';
 import SosCard from '../../components/home/SosCard';
@@ -120,6 +121,7 @@ export default function HomeScreen({ navigation }) {
         <ReadinessCard items={checklist} />
         <SosCard onPress={handleSos} />
       </ScrollView>
+      {helmet.online && <HelmetConnectedPopup key={helmet.deviceUid} />}
     </SafeAreaView>
   );
 }
