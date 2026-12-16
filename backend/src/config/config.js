@@ -7,6 +7,9 @@ const base = {
   host: process.env.DB_HOST || '127.0.0.1',
   port: Number(process.env.DB_PORT) || 3306,
   dialect: 'mysql',
+  dialectOptions: process.env.DB_SERVER_PUBLIC_KEY
+    ? { serverPublicKey: require('node:fs').readFileSync(process.env.DB_SERVER_PUBLIC_KEY, 'utf8') }
+    : {},
   logging: false,
   timezone: '+00:00', // store everything in UTC
   define: { underscored: true },
