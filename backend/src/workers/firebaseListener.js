@@ -1,47 +1,49 @@
-
 const { getFirebase } = require('../config/firebase');
 const { getDatabase } = require('firebase-admin/database');
 const { ingestReading } = require('../services/readingService');
+const { DeviceReading } = require('../models');
 
-// Watches the helmet's Firebase node and stores every change in MySQL.
+async function consume(deviceUid, data, initial = false) {
+  if (!data || typeof data !== 'object') return;
+  // Older firmware writes three fields separately and has no timestamp.
+  if (!data.EventId) {
+    if (initial || !data.Status || data.Status === 'LOCATION') return;
+    return ingestReading({ deviceUid, data });
+  }
+  if (!/^[a-zA-Z0-9_-]{1,40}$/.test(data.EventId) ||
+      !Number.isSafeInteger(data.Timestamp) || Math.abs(Date.now() - data.Timestamp) > 60000) return;
+  const firebaseKey = deviceUid + ':' + data.EventId;
+  // Recover a missed initial packet from a recent, timestamped emergency stream.
+  if (data.Status === 'LOCATION' && Number.isInteger(data.ElapsedMs) &&
+      data.ElapsedMs >= 0 && data.ElapsedMs < 60000 &&
+      !(await DeviceReading.count({ where: { deviceUid, firebaseKey } }))) {
+    data = { ...data, Status: 'ACCIDENT DETECTED' };
+  }
+  return ingestReading({ deviceUid, data, firebaseKey });
+}
+
 function start() {
-  const admin = getFirebase();
-  const db = getDatabase(admin.getApp());
-
+  const db = getDatabase(getFirebase().getApp());
   const path = process.env.FIREBASE_ACCIDENT_PATH || 'SafeRide/AccidentAlert';
   const deviceUid = process.env.DEFAULT_DEVICE_UID || 'SR-0001';
   let first = true;
-
-  db.ref(path).on(
-    'value',
-    async (snap) => {
-      // Skip data already present when the server starts.
-      if (first) {
-        first = false;
-        return;
-      }
-
-      const data = snap.val();
-      if (!data) return;
-
-      try {
-        const { reading, incident, created } = await ingestReading({
-          deviceUid,
-          data,
-        });
-
-        console.log(
-          `[firebase] reading #${reading.id} stored (${reading.eventType})` +
-            (incident ? ` -> incident #${incident.id}${created ? ' CREATED' : ''}` : '')
-        );
-      } catch (err) {
-        console.error('[firebase] failed to ingest reading:', err.message);
-      }
-    },
-    (err) => console.error('[firebase] listener error:', err.message)
-  );
-
-  console.log(`Firebase listener watching "${path}" as device ${deviceUid}`);
+  let queue = Promise.resolve();
+  let legacyTimer;
+  db.ref(path).on('value', (snap) => {
+    const initial = first;
+    first = false;
+    if (initial) console.log('[firebase] subscribed to ' + path);
+    const data = snap.val();
+    clearTimeout(legacyTimer);
+    const enqueue = () => {
+      queue = queue.then(async () => {
+        const result = await consume(deviceUid, data, initial);
+        if (result?.reading) console.log('[firebase] stored reading #' + result.reading.id);
+      }).catch(e => console.error('[firebase] ingestion failed', e.message));
+    };
+    if (data && !data.EventId && !initial) legacyTimer = setTimeout(enqueue, 650);
+    else enqueue();
+  }, e => console.error('[firebase] subscription failed', e.message));
 }
 
-module.exports = { start };
+module.exports = { start, consume };

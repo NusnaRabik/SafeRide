@@ -12,7 +12,15 @@ async function start() {
   require('./workers/incidentTimer').start();
 
   if (process.env.FIREBASE_LISTENER_ENABLED === 'true') {
-    require('./workers/firebaseListener').start();
+    const startListener = () => {
+      try {
+        require('./workers/firebaseListener').start();
+      } catch (error) {
+        console.error('[firebase] listener unavailable, retrying in 30s:', error.message);
+        setTimeout(startListener, 30000).unref();
+      }
+    };
+    startListener();
   } else {
     console.log('Firebase listener disabled (set FIREBASE_LISTENER_ENABLED=true to enable)');
   }
