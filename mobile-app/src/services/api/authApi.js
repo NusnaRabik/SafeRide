@@ -25,15 +25,13 @@ export async function logout() {
   await clearToken();
 }
 
-// App start: is the saved login still good? true = go straight to Home.
-// No connection counts as good (the rider can still use the app); an expired or deleted login does not.
+// Only open Home after the server confirms the saved session.
 export async function restoreSession() {
-  const token = await getToken();
-  if (!token) return false;
   try {
+    if (!(await getToken())) return false;
     await api.get('/auth/me');
     return true;
-  } catch (e) {
-    return e.status === 0;
+  } catch {
+    return false;
   }
 }

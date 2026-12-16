@@ -6,6 +6,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   RefreshControl,
+  Button,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -77,7 +78,10 @@ export default function ProfileScreen({ navigation }) {
           </View>
         ) : error ? (
           <View style={styles.center}>
-            <Text style={styles.errorText}>Couldn’t load profile.</Text>
+            <Text style={styles.errorText}>
+              {error.status === 0 ? 'Cannot reach the SafeRide server.' : 'Couldn’t load profile.'}
+            </Text>
+            <Button title="Retry" onPress={reload} disabled={loading} />
           </View>
         ) : (
           <>
