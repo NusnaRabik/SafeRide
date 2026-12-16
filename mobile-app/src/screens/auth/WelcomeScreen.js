@@ -1,16 +1,18 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, fonts, spacing, shadow } from '../../constants/theme';
 import { APP_NAME, APP_SLOGAN } from '../../constants/app';
 
 import PingCircle from '../../components/common/PingCircle';
-import BrandLogo from '../../components/auth/BrandLogo';
 import WelcomeBadge from '../../components/auth/WelcomeBadge';
 import SafetyNote from '../../components/auth/SafetyNote';
 
 export default function WelcomeScreen({ navigation }) {
+  const { width, height } = useWindowDimensions();
+  const size = Math.min(304, width * 0.8, Math.max(164, height * 0.37));
   // Tap anywhere to continue
   const handleContinue = () => {
     navigation?.replace('Login');
@@ -18,74 +20,56 @@ export default function WelcomeScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <Pressable style={styles.container} onPress={handleContinue} accessibilityLabel="Continue">
-        <View style={styles.hero} pointerEvents="none">
-          <View style={styles.backdrop}>
-            <PingCircle size={384} color="rgba(224,232,255,0.6)" duration={4000} />
-            <View style={styles.staticCircle} />
-          </View>
-          <BrandLogo />
-        </View>
-
-        <View style={styles.top}>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <Pressable style={styles.container} onPress={handleContinue} accessibilityRole="button" accessibilityLabel="Continue to login">
           <WelcomeBadge />
-        </View>
-
-        <View style={styles.center}>
-          <Text style={styles.title}>{APP_NAME}</Text>
-          <Text style={styles.tagline}>{APP_SLOGAN}</Text>
-
-          {/* Pulse indicator */}
-          <View style={styles.pulse}>
-            <View style={styles.pulseWrap}>
-              <PingCircle
-                size={32}
-                color="rgba(18,59,93,0.15)"
-                duration={1800}
-                style={StyleSheet.absoluteFill}
-              />
-              <View style={styles.pulseOuter}>
-                <View style={styles.pulseInner} />
-              </View>
-            </View>
+          <View style={styles.hero} pointerEvents="none">
+            <PingCircle size={size * 0.64} color={colors.surfaceContainerHigh} duration={3200} style={styles.ring} />
+            <Svg width={size} height={size} viewBox="0 0 300 300">
+              <Circle cx="150" cy="150" r="148" stroke={colors.surfaceContainerHigh} fill="none" />
+              <Circle cx="150" cy="150" r="119" fill={colors.surfaceContainer} />
+              <Circle cx="150" cy="150" r="94" fill={colors.surfaceLowest} />
+              <Circle cx="98" cy="165" r="23" stroke={colors.primary} strokeWidth="10" fill="none" />
+              <Circle cx="202" cy="165" r="23" stroke={colors.primary} strokeWidth="10" fill="none" />
+              <Path d="M98 165H143L174 120M202 165L169 104H153" stroke={colors.primaryContainer} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <Path d="M74 118H109L122 128H137Q148 110 172 120L182 134L157 170H131L101 132H82Z" fill={colors.primaryContainer} />
+              <Path d="M178 115L194 111V126H184Z" fill={colors.secondary} />
+              <Path d="M121 136H148L139 147H130Z" fill={colors.secondaryContainer} />
+            </Svg>
           </View>
-        </View>
 
-        <View style={styles.bottom}>
-          <SafetyNote />
-        </View>
-      </Pressable>
+          <View style={styles.center}>
+            <Text style={styles.title}>{APP_NAME}</Text>
+            <Text style={styles.tagline}>{APP_SLOGAN}</Text>
+          </View>
+
+          <View style={styles.bottom}>
+            <View style={styles.continueButton}>
+              <Text style={styles.continueText}>Continue  →</Text>
+            </View>
+            <SafetyNote />
+          </View>
+        </Pressable>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
+  scroll: { flexGrow: 1 },
   container: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xl,
     overflow: 'hidden',
   },
-  hero: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    opacity: 0.4,
-  },
-  staticCircle: {
-    position: 'absolute',
-    width: 288,
-    height: 288,
-    borderRadius: 144,
-    backgroundColor: 'rgba(232,237,255,0.7)',
-  },
-  top: { paddingTop: spacing.md, alignItems: 'center' },
+  hero: { flexGrow: 1, marginTop: spacing.lg, alignItems: 'center', justifyContent: 'center' },
+  ring: { position: 'absolute' },
   center: { marginVertical: spacing.lg, alignItems: 'center', maxWidth: 320 },
-  title: { fontFamily: fonts.manropeBold, fontSize: 28, lineHeight: 36, letterSpacing: -0.5, color: colors.primaryContainer },
+  title: { fontFamily: fonts.manropeExtra, fontSize: 38, lineHeight: 48, letterSpacing: -1, color: colors.primary },
   tagline: {
     fontFamily: fonts.bodyMedium,
     fontSize: 16,
@@ -95,12 +79,10 @@ const styles = StyleSheet.create({
     maxWidth: 260,
     marginTop: 4,
   },
-  pulse: { marginTop: spacing.xl + spacing.md, alignItems: 'center' },
-  pulseWrap: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  pulseOuter: {
-    width: 20, height: 20, borderRadius: 10, backgroundColor: colors.surfaceLowest,
-    alignItems: 'center', justifyContent: 'center', ...shadow,
+  continueButton: {
+    width: '100%', paddingVertical: spacing.md, borderRadius: 14,
+    backgroundColor: colors.primary, alignItems: 'center', ...shadow,
   },
-  pulseInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primaryContainer },
-  bottom: { paddingBottom: spacing.sm, alignItems: 'center' },
+  continueText: { color: colors.onPrimary, fontFamily: fonts.manropeBold, fontSize: 17 },
+  bottom: { width: '100%', maxWidth: 380, alignItems: 'center', gap: spacing.md },
 });

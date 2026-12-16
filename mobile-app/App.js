@@ -31,7 +31,7 @@ export default function App() {
 
     // Already logged in from last time? Skip the Welcome/Login screens.
     let active = true;
-    restoreSession().then((ok) => active && setInitialRoute(ok ? 'Main' : 'Login'));
+    restoreSession().then((ok) => active && setInitialRoute(ok ? 'Main' : 'Welcome'));
     return () => {
       active = false;
     };
