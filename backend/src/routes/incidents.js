@@ -8,8 +8,14 @@ router.use(auth);
 // GET  /api/incidents              rider's incident history
 router.get('/', ctrl.getMyIncidents);
 
+// Match these named views before the generic incident ID.
+router.get('/pending', ctrl.getPending);
+router.get('/received', ctrl.getReceived);
+
 // POST /api/incidents/sos          manual SOS from the app   (declared BEFORE /:id)
 router.post('/sos', ctrl.sos);
+router.patch('/:id/location', ctrl.attachLocation);
+router.post('/:id/acknowledge', ctrl.acknowledge);
 
 // GET  /api/incidents/:id          detail (rider, or a contact who was alerted)
 router.get('/:id', ctrl.getIncident);

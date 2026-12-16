@@ -52,7 +52,21 @@ exports.getMyIncidents = asyncHandler(async (req, res) => {
     .sort((a, b) => new Date(b.detectedAt) - new Date(a.detectedAt) || b.id - a.id) // same second: newest id first
     .slice(0, 50);
 
+  const responses = await Notification.findAll({
+    where: { incidentId: incidents.map(i => i.id), acknowledgedAt: { [Op.ne]: null } },
+    attributes: ['incidentId', 'recipientUserId', 'acknowledgedAt'],
+  });
+  const byIncident = new Map(responses.map(n => [n.incidentId, n]));
+  for (const item of incidents) {
+    const response = byIncident.get(item.id);
+    item.acknowledgedAt = response?.acknowledgedAt || null;
+    item.acknowledgedByMe = response?.recipientUserId === req.user.id;
+  }
   res.json({ count: incidents.length, incidents });
+});
+
+exports.acknowledge = asyncHandler(async (req, res) => {
+  res.json(await service.acknowledge(req.user.id, idFrom(req)));
 });
 
 // The rider's alert that is waiting for an answer right now, or null.
@@ -62,7 +76,17 @@ exports.getPending = asyncHandler(async (req, res) => {
     where: { userId: req.user.id, status: 'AWAITING_RIDER' },
     order: [['detectedAt', 'DESC'], ['id', 'DESC']],
   });
-  if (!incident) return res.json({ incident: null });
+  if (!incident) {
+    const active = await Incident.findOne({
+      where: {
+        userId: req.user.id, trigger: 'AUTO', status: 'NOTIFIED',
+        // Avoid opening historical unresolved alerts on login.
+        notifiedAt: { [Op.gte]: new Date(Date.now() - 10 * 60 * 1000) },
+      },
+      attributes: ['id'], order: [['id', 'DESC']],
+    });
+    return res.json({ incident: null, activeAlertId: active?.id ?? null });
+  }
 
   const json = service.toJson(incident);
   // Window already over: the server timer is alerting the contacts, so don't open a countdown
@@ -79,7 +103,7 @@ exports.getReceived = asyncHandler(async (req, res) => {
     attributes: ['id', 'trigger', 'status', 'detectedAt', 'notifiedAt', 'lat', 'lng'],
     include: [
       { model: User, as: 'rider', attributes: ['id', 'name'] },
-      { model: Notification, as: 'notifications', where: { recipientUserId: req.user.id }, attributes: [], required: true },
+      { model: Notification, as: 'notifications', where: { recipientUserId: req.user.id }, attributes: ['id'], required: true },
     ],
     order: [['notifiedAt', 'DESC'], ['id', 'DESC']],
     limit: 5,
@@ -88,6 +112,7 @@ exports.getReceived = asyncHandler(async (req, res) => {
   res.json({
     incidents: incidents.map((i) => ({
       id: i.id,
+      notificationId: i.notifications[0].id,
       trigger: i.trigger,
       status: i.status,
       detectedAt: i.detectedAt,
@@ -119,6 +144,20 @@ exports.escalate = asyncHandler(async (req, res) => {
 exports.resolve = asyncHandler(async (req, res) => {
   const incident = await service.resolveByRider(req.user.id, idFrom(req));
   res.json({ incident: service.toJson(incident) });
+});
+
+// Attach a late phone fix without sending another SOS or overwriting helmet GPS.
+exports.attachLocation = asyncHandler(async (req, res) => {
+  const point = sosSchema.omit({ rideId: true }).required({ lat: true, lng: true }).parse(req.body);
+  const [changed] = await Incident.update(point, {
+    where: {
+      id: idFrom(req), userId: req.user.id, status: 'NOTIFIED',
+      detectedAt: { [Op.gte]: new Date(Date.now() - 600000) },
+      lat: null, lng: null,
+    },
+  });
+  if (!changed) throw new ApiError(409, 'No active alert awaiting a location');
+  res.json({ updated: true });
 });
 
 // Manual SOS from the app (no helmet event needed)
