@@ -1,16 +1,22 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { Image, View, Text, StyleSheet } from 'react-native';
+import { useProfilePhoto } from '../../hooks/useProfilePhoto';
 import { MaterialIcons } from '@expo/vector-icons';
 import { theme } from '../../constants/theme';
 
 export default function ProfileHeaderCard({ user }) {
+  const { photoUri } = useProfilePhoto(user?.id);
   if (!user) return null;
 
   return (
     <View style={styles.card}>
       <View style={styles.avatarWrap}>
         <View style={styles.avatar}>
-          <Text style={styles.initials}>{user.initials}</Text>
+          {photoUri ? (
+            <Image source={{ uri: photoUri }} style={styles.avatar} />
+          ) : (
+            <Text style={styles.initials}>{user.initials}</Text>
+          )}
         </View>
 
         {user.verified && (
