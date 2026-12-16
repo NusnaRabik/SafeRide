@@ -1,5 +1,5 @@
 const router = require('express').Router();
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const auth = require('../middleware/auth');
 const ctrl = require('../controllers/deviceController');
 
