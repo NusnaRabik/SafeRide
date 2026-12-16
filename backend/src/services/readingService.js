@@ -16,11 +16,14 @@ function parsePayload(data) {
   else if (s.includes('ACCIDENT')) eventType = 'ACCIDENT';
 
   const ts = num(data.ts);
+  const lat = num(data.lat ?? data.Latitude);
+  const lng = num(data.lng ?? data.Longitude);
+  const valid = lat !== null && lng !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
   return {
     eventType,
     statusText: statusText ? String(statusText).slice(0, 100) : null,
-    lat: num(data.lat ?? data.Latitude),
-    lng: num(data.lng ?? data.Longitude),
+    lat: valid ? lat : null,
+    lng: valid ? lng : null,
     speedKmh: num(data.speedKmh),
     accelPeakG: num(data.accelPeakG),
     gyroPeakDps: num(data.gyroPeakDps),
@@ -48,6 +51,35 @@ async function ingestReading({ deviceUid, data, firebaseKey = null }) {
   const dedupeMs = (Number(process.env.INCIDENT_DEDUPE_MINUTES) || 10) * 60 * 1000;
 
   const result = await sequelize.transaction(async (t) => {
+    // A fix cannot open an alert, follow a reassigned device or reopen a closed incident.
+    if (data.Status === 'LOCATION') {
+      const ignored = { reading: null, incident: null, created: false };
+      if (!firebaseKey || parsed.lat == null) return ignored;
+      const device = await Device.findOne({ where: { deviceUid }, lock: t.LOCK.UPDATE, transaction: t });
+      if (!device?.userId) return ignored;
+      const active = await Incident.findOne({
+        where: {
+          deviceId: device.id, userId: device.userId, firebaseEventId: firebaseKey,
+          status: { [Op.in]: Incident.OPEN_STATUSES }, detectedAt: { [Op.gte]: new Date(Date.now() - 600000) },
+        },
+        lock: t.LOCK.UPDATE, transaction: t,
+      });
+      if (!active) return ignored;
+      const latest = await DeviceReading.findOne({
+        where: { incidentId: active.id }, order: [['id','DESC']], transaction: t,
+      });
+      if (latest?.payload?.Timestamp >= data.Timestamp) return ignored;
+      const reading = await DeviceReading.create({
+        deviceUid, incidentId: active.id, payload: data, ...parsed,
+      }, { transaction: t });
+      await active.update({ lat: parsed.lat, lng: parsed.lng }, { transaction: t });
+      await device.update({ lastSeenAt: new Date() }, { transaction: t });
+      return { reading, incident: active, created: false };
+    }
+
+    if (firebaseKey && await DeviceReading.count({ where: { deviceUid, firebaseKey }, transaction: t })) {
+      return { reading: null, incident: null, created: false };
+    }
     // 1) Always keep the raw reading
     const reading = await DeviceReading.create(
       { deviceUid, firebaseKey, payload: data, ...parsed },
@@ -62,6 +94,7 @@ async function ingestReading({ deviceUid, data, firebaseKey = null }) {
 
     const openWhere = {
       deviceId: device.id,
+      userId: device.userId,
       status: { [Op.in]: Incident.OPEN_STATUSES },
       detectedAt: { [Op.gte]: new Date(Date.now() - dedupeMs) },
     };
@@ -86,20 +119,30 @@ async function ingestReading({ deviceUid, data, firebaseKey = null }) {
 
     // 3b) Accident or SOS
     if (parsed.eventType === 'ACCIDENT' || parsed.eventType === 'SOS') {
-      const existing = await Incident.findOne({ where: openWhere, order: [['detectedAt', 'DESC']], transaction: t });
-      if (existing) {
-        // Same accident reported again: link the evidence, nothing else
-        await reading.update({ incidentId: existing.id }, { transaction: t });
-        return { reading, incident: existing, created: false };
+      if (firebaseKey && await Incident.count({ where: { firebaseEventId: firebaseKey }, transaction: t })) {
+        return { reading, incident: null, created: false };
       }
-
-      const isSos = parsed.eventType === 'SOS';
-      // If the rider is on a ride right now, record which one
       const ride = await Ride.findOne({
         where: { userId: device.userId, status: 'ACTIVE' },
         order: [['startedAt', 'DESC']],
         transaction: t,
       });
+      // A pre-ride warning must not swallow the first alarm of a new ride.
+      const existing = await Incident.findOne({
+        where: ride ? { ...openWhere, rideId: ride.id } : openWhere,
+        order: [['detectedAt', 'DESC']], transaction: t, lock: t.LOCK.UPDATE,
+      });
+      if (existing) {
+        // Continue tracking after a second impact or a device reboot without alerting twice.
+        if (firebaseKey || parsed.lat != null) {
+          const point = parsed.lat == null ? {} : { lat: parsed.lat, lng: parsed.lng };
+          await existing.update({ ...(firebaseKey ? { firebaseEventId: firebaseKey } : {}), ...point }, { transaction: t });
+        }
+        await reading.update({ incidentId: existing.id }, { transaction: t });
+        return { reading, incident: existing, created: false };
+      }
+
+      const isSos = parsed.eventType === 'SOS';
       const incident = await Incident.create(
         {
           userId: device.userId,
@@ -122,6 +165,9 @@ async function ingestReading({ deviceUid, data, firebaseKey = null }) {
       if (!isSos) {
         // Start the rider's response window
         await incident.update({ status: 'AWAITING_RIDER' }, { transaction: t });
+        t.afterCommit(() => {
+          require('../workers/incidentTimer').scheduleDeadline(incident);
+        });
         await IncidentEvent.create(
           {
             incidentId: incident.id,
@@ -131,7 +177,12 @@ async function ingestReading({ deviceUid, data, firebaseKey = null }) {
           },
           { transaction: t }
         );
-        // NEXT STEP (FCM): send the rider the "Are you OK?" push here, after commit
+      } else {
+        // All inbox rows and the incident commit together, even if the app is offline.
+        await incidentService.escalate(incident.id, {
+          reason: 'HELMET_SOS', actor: 'DEVICE',
+        }, t);
+        await incident.reload({ transaction: t });
       }
       await reading.update({ incidentId: incident.id }, { transaction: t });
       return { reading, incident, created: true };
@@ -140,11 +191,6 @@ async function ingestReading({ deviceUid, data, firebaseKey = null }) {
     return { reading, incident: null, created: false };
   });
 
-  // After commit: a helmet SOS alerts the contacts straight away
-  if (result.created && result.incident.trigger === 'MANUAL_SOS') {
-    const escalated = await incidentService.escalate(result.incident.id, { reason: 'HELMET_SOS', actor: 'DEVICE' });
-    if (escalated) result.incident = escalated;
-  }
   return result;
 }
 

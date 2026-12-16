@@ -98,7 +98,10 @@ describe('incident lifecycle', () => {
       id2 = incident.id;
       expect(id2).not.toBe(incidentId); // a cancelled incident does not block a new one
 
-      const res = await api('post', `/api/incidents/${id2}/escalate`, rider.auth, { reason: 'APP_TIMEOUT' });
+      const early = await api('post', `/api/incidents/${id2}/escalate`, rider.auth, { reason: 'APP_TIMEOUT' });
+      expect(early.status).toBe(425);
+      expect(await Notification.count({ where: { incidentId: id2 } })).toBe(0);
+      const res = await api('post', `/api/incidents/${id2}/escalate`, rider.auth, { reason: 'RIDER_REQUESTED_HELP' });
       expect(res.status).toBe(200);
       expect(res.body.incident.status).toBe('NOTIFIED');
 
@@ -160,6 +163,18 @@ describe('incident lifecycle', () => {
       expect(incident.trigger).toBe('MANUAL_SOS');
       expect(incident.status).toBe('NOTIFIED');
       await api('post', `/api/incidents/${incident.id}/resolve`, rider.auth);
+    });
+
+    it('accepts a late GPS fix only from the rider and only once', async () => {
+      const sos = await api('post', '/api/incidents/sos', rider.auth, {});
+      const path = '/api/incidents/' + sos.body.incident.id;
+      const point = { lat: 7.22, lng: 80.33 };
+      expect((await api('patch', path + '/location', contact.auth, point)).status).toBe(409);
+      expect((await api('patch', path + '/location', rider.auth, { lat: 7 })).status).toBe(400);
+      expect((await api('patch', path + '/location', rider.auth, point)).status).toBe(200);
+      expect((await api('get', path, contact.auth)).body.incident).toMatchObject(point);
+      expect((await api('patch', path + '/location', rider.auth, point)).status).toBe(409);
+      await api('post', path + '/resolve', rider.auth);
     });
 
     it('POST /incidents/sos creates and alerts once, then reuses the open incident', async () => {
