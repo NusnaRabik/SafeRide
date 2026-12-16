@@ -17,7 +17,7 @@ import { sendSos } from '../../services/api/incidentsApi';
 export default function HomeScreen({ navigation }) {
   const user = useCurrentUser();
   const helmet = useHelmet();
-  const { contacts, reload } = useContacts();
+  const { contacts, loading, error, reload } = useContacts();
   useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
   // Pair Helmet → Pre-Ride Check (pair, verify internet + contact, then start the ride)
@@ -70,7 +70,13 @@ export default function HomeScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <HomeHeader onProfilePress={() => navigation?.navigate('Profile')} />
+      <HomeHeader
+        contactCount={contacts.length}
+        contactsLoading={loading}
+        contactsError={error}
+        onContactsPress={() => navigation.navigate('EmergencyContacts')}
+        onProfilePress={() => navigation?.navigate('Profile')}
+      />
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.greeting}>

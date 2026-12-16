@@ -3,8 +3,9 @@ import { View, Text, StyleSheet } from 'react-native';
 import { colors, fonts } from '../../constants/theme';
 import PulseDot from './PulseDot';
 
-// Small pill with a dot: tone 'success' (green, pulsing) or 'neutral' (grey)
 const TONES = {
+  danger: { bg: '#FEE2E2', dot: '#DC2626', text: '#991B1B' },
+  warning: { bg: '#FEF3C7', dot: '#EAB308', text: '#854D0E' },
   success: { bg: 'rgba(134,249,188,0.5)', dot: colors.secondary, text: colors.onSecondaryFixedVariant },
   neutral: { bg: colors.surfaceContainerHigh, dot: colors.outline, text: colors.onSurfaceVariant },
 };
