@@ -9,8 +9,7 @@ import {
   Button,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
-import { theme } from '../../constants/theme';
+import { theme, colors, fonts, spacing } from '../../constants/theme';
 import { APP_VERSION, MENU_ITEMS } from '../../constants/profile';
 import { useProfile } from '../../hooks/useProfile';
 import ProfileHeaderCard from '../../components/profile/ProfileHeaderCard';
@@ -48,24 +47,7 @@ export default function ProfileScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.brand}>SafeRide</Text>
-          <Text style={styles.headerSub}>Profile</Text>
-        </View>
-
-        <View style={styles.headerRight}>
-          <View style={styles.statusPill}>
-            <View style={styles.statusDot} />
-            <Text style={styles.statusText}>
-              {user?.connected ? 'Connected' : 'Offline'}
-            </Text>
-          </View>
-          <View style={styles.headerAvatar}>
-            <MaterialIcons name="person" size={18} color={theme.colors.onPrimary} />
-          </View>
-        </View>
-      </View>
+      <Text style={styles.title}>Profile</Text>
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -124,36 +106,7 @@ export default function ProfileScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.colors.surface },
-  header: {
-    height: 64,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: theme.colors.surface,
-  },
-  brand: { ...theme.typography.headlineSm, color: theme.colors.primary },
-  headerSub: { ...theme.typography.labelSm, color: theme.colors.onSurfaceVariant, marginTop: 2 },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  statusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: 'rgba(134, 249, 188, 0.5)',
-  },
-  statusDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.secondary },
-  statusText: { ...theme.typography.labelSm, color: theme.colors.onSecondaryFixedVariant },
-  headerAvatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: theme.colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  title: { color: colors.primary, fontFamily: fonts.manropeExtra, fontSize: 30, margin: spacing.md },
   scrollContent: { padding: 16, gap: 16, paddingBottom: 96 },
   menuCard: {
     backgroundColor: theme.colors.surfaceContainerLowest,

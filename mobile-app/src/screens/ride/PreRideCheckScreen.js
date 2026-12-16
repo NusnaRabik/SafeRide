@@ -93,9 +93,6 @@ export default function PreRideCheckScreen({ navigation }) {
   const checking = helmet.loading || contactsLoading || internetOk === null;
   const allOk = !checking && helmetOk && internetOk === true && contactOk;
 
-  const goHome = () => navigation.navigate('Home');
-  const openProfile = () => navigation.navigate('Profile');
-
   const handleStart = () => {
     if (!allOk || starting) return;
     setStarting(true);
@@ -104,28 +101,7 @@ export default function PreRideCheckScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      {/* App bar: back + avatar (title is in the body, avoids a duplicate heading) */}
-      <View style={styles.appBar}>
-        <Pressable
-          style={styles.backBtn}
-          onPress={goHome}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Back to Home"
-        >
-          <MaterialIcons name="arrow-back" size={24} color={colors.onSurface} />
-        </Pressable>
-
-        <Pressable
-          style={({ pressed }) => [styles.avatar, pressed && { opacity: 0.8 }]}
-          onPress={openProfile}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel="Open profile"
-        >
-          <MaterialIcons name="person" size={18} color={colors.onPrimary} />
-        </Pressable>
-      </View>
+      <Text style={styles.title}>Ride</Text>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={{ gap: 2 }}>
@@ -266,11 +242,7 @@ export default function PreRideCheckScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  appBar: {
-    height: 56, paddingHorizontal: spacing.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-  },
-  backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  title: { color: colors.primary, fontFamily: fonts.manropeExtra, fontSize: 30, margin: spacing.md },
 
   content: { paddingHorizontal: spacing.md, paddingBottom: 48, gap: spacing.lg },
   heading: { fontFamily: fonts.manropeBold, fontSize: 28, lineHeight: 36, letterSpacing: -0.5, color: colors.primary },
