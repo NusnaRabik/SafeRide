@@ -19,10 +19,7 @@ export default function HomeHeader({ contactCount, contactsLoading, contactsErro
     <View style={styles.header}>
       <View style={styles.left}>
         <AppIcon size={32} shadowed={false} />
-        <View>
-          <Text style={styles.title}>{APP_NAME}</Text>
-          <Text style={styles.sub}>Home</Text>
-        </View>
+        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>{APP_NAME}</Text>
       </View>
 
       <View style={styles.right}>
@@ -48,9 +45,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     ...shadow,
   },
-  left: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  title: { fontFamily: fonts.manropeSemi, fontSize: 20, letterSpacing: -0.2, lineHeight: 24, color: colors.primary },
-  sub: { fontFamily: fonts.manropeSemi, fontSize: 12, letterSpacing: 0.5, lineHeight: 14, color: colors.onSurfaceVariant },
+  left: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  title: { flexShrink: 1, fontFamily: fonts.manropeSemi, fontSize: 23, letterSpacing: -0.2, lineHeight: 30, color: colors.primary },
   right: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   avatar: {
     width: 32, height: 32, borderRadius: 16, backgroundColor: colors.primary,
