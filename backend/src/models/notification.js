@@ -14,6 +14,7 @@ module.exports = (sequelize) =>
       error: { type: DataTypes.STRING(500) },
       sentAt: { type: DataTypes.DATE },
       readAt: { type: DataTypes.DATE },
+      acknowledgedAt: { type: DataTypes.DATE },
     },
     { tableName: 'notifications', underscored: true }
   );
