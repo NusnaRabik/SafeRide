@@ -82,6 +82,7 @@ export default function PreRideCheckScreen({ navigation }) {
   // Re-check everything each time the screen comes back into view (e.g. after adding a contact)
   useFocusEffect(
     useCallback(() => {
+      setStarting(false);
       reloadContacts();
       runInternetCheck();
     }, [reloadContacts, runInternetCheck])
@@ -92,18 +93,17 @@ export default function PreRideCheckScreen({ navigation }) {
   const checking = helmet.loading || contactsLoading || internetOk === null;
   const allOk = !checking && helmetOk && internetOk === true && contactOk;
 
-  // Home / Profile are tabs inside "Main", so target the nested screen explicitly
-  const goHome = () => navigation.navigate('Main', { screen: 'Home' });
-  const openProfile = () => navigation.navigate('Main', { screen: 'Profile' });
+  const goHome = () => navigation.navigate('Home');
+  const openProfile = () => navigation.navigate('Profile');
 
   const handleStart = () => {
     if (!allOk || starting) return;
     setStarting(true);
-    navigation.replace('ActiveRide');
+    navigation.getParent().navigate('ActiveRide');
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top']}>
       {/* App bar: back + avatar (title is in the body, avoids a duplicate heading) */}
       <View style={styles.appBar}>
         <Pressable
