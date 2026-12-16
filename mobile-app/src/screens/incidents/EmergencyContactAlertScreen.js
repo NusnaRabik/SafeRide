@@ -1,16 +1,14 @@
 import React from 'react';
-import { ScrollView, View, Text, Pressable, Linking, ActivityIndicator, StyleSheet } from 'react-native';
+import { Alert, ScrollView, View, Text, Pressable, Linking, ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
 import PulseDot from '../../components/incidents/PulseDot';
+import IncidentMap from '../../components/incidents/IncidentMap';
 import useIncidentDetail from '../../hooks/useIncidentDetail';
-
-// Sample content for when the screen is opened without an incident (demo shortcut)
-const DEMO = {
-  rider: { name: 'Kasun Perera', phone: '+94772345678' },
-  incident: { trigger: 'AUTO', detectedAt: new Date().toISOString(), lat: 6.9271, lng: 79.8612, address: 'Galle Road, Colombo 03' },
-};
+import { useIsFocused } from '@react-navigation/native';
+import { markSeen, seenKey } from '../../services/api/seenAlerts';
+import { api } from '../../services/api/apiClient';
 
 const initials = (name) => (name || '?').split(' ').filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 
@@ -37,17 +35,48 @@ function Row({ icon, label, value, first }) {
 export default function EmergencyContactAlertScreen({ navigation, route }) {
   const { incidentId } = route?.params || {};
   // refresh while open, so the contact sees it when the rider marks themselves safe
-  const { detail, loading, error, reload } = useIncidentDetail(incidentId, { pollMs: 5000 });
+  const { detail, loading, error, reload } = useIncidentDetail(incidentId, { pollMs: 3000 });
+  const [saving, setSaving] = React.useState(false);
+  const acknowledge = () => Alert.alert(
+    'Acknowledge this alert?',
+    'The rider will see your name. Other contacts will see that someone is aware. The emergency will stay active.',
+    [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Acknowledge', onPress: async () => {
+        setSaving(true);
+        try {
+          await api.post('/incidents/' + incidentId + '/acknowledge', {});
+        } catch (e) {
+          Alert.alert('Acknowledgement not confirmed', e.message);
+        } finally {
+          await reload();
+          setSaving(false);
+        }
+      } },
+    ]
+  );
 
-  const data = incidentId ? detail : DEMO;
+  const data = incidentId && String(detail?.incident?.id) === String(incidentId) ? detail : null;
   const incident = data?.incident;
   const rider = data?.rider;
+  const focused = useIsFocused();
+  React.useEffect(() => {
+    if (!focused || !data || data.isRider) return;
+    void markSeen(seenKey(incidentId, data.notificationId));
+    if (data.notificationId && !data.readAt) {
+      api.patch('/notifications/' + data.notificationId + '/read', {}).catch(() => {
+        // The next successful detail refresh will retry the acknowledgement.
+      });
+    }
+  }, [focused, data, incidentId]);
 
   const hasLocation = incident && incident.lat != null && incident.lng != null;
   const when = incident ? new Date(incident.detectedAt) : null;
   const date = when ? when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const time = when ? when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
-  const coords = hasLocation ? `${incident.lat.toFixed(4)}° N, ${incident.lng.toFixed(4)}° E` : '';
+  const coords = hasLocation ? `${incident.lat.toFixed(5)}, ${incident.lng.toFixed(5)}` : '';
+  const fixTime = new Date(incident?.locationAt || incident?.detectedAt).getTime();
+  const live = !error && incident?.status === 'NOTIFIED' && Date.now() - fixTime < 16000;
   const place = incident?.address || (hasLocation ? 'Location from the rider’s device' : 'Location not available');
 
   const openDirections = () =>
@@ -66,6 +95,7 @@ export default function EmergencyContactAlertScreen({ navigation, route }) {
         </View>
       )}
 
+      {!incidentId && <Text style={styles.errorText}>No incident selected.</Text>}
       {incidentId && !loading && !data && (
         <View style={styles.center}>
           <Text style={styles.errorText}>
@@ -91,7 +121,7 @@ export default function EmergencyContactAlertScreen({ navigation, route }) {
           )}
 
           {/* Alert header */}
-          <View style={styles.hero}>
+          {incident.status !== 'RESOLVED' && <View style={styles.hero}>
             <View style={styles.heroIconWrap}>
               <PulseDot color={colors.error} size={80} maxScale={1.4} startOpacity={0.2} solid={false} style={styles.heroPulse} />
               <View style={styles.heroIcon}>
@@ -106,7 +136,7 @@ export default function EmergencyContactAlertScreen({ navigation, route }) {
                 ? 'Your emergency contact has sent an SOS.'
                 : 'An accident has been detected involving your emergency contact.'}
             </Text>
-          </View>
+          </View>}
 
           {/* Person involved */}
           <View style={styles.card}>
@@ -124,6 +154,28 @@ export default function EmergencyContactAlertScreen({ navigation, route }) {
               </View>
             </View>
           </View>
+
+          {!!error && <Text style={styles.errorText}>Connection lost. Showing the last update.</Text>}
+          {incident.status === 'NOTIFIED' && !data.isRider && (
+            <View style={styles.response} accessibilityLiveRegion="polite">
+              <Text style={styles.responseTitle}>
+                {data.acknowledgedAt
+                  ? data.acknowledgedByMe ? 'You acknowledged this alert' : 'Another contact acknowledged this alert'
+                  : 'Awaiting acknowledgement'}
+              </Text>
+              <Text style={styles.infoText}>
+                {data.acknowledgedAt
+                  ? new Date(data.acknowledgedAt).toLocaleTimeString() + ' · The emergency is still active.'
+                  : 'Let the rider and other contacts know you are aware.'}
+              </Text>
+              {!data.acknowledgedAt && (
+                <Pressable accessibilityRole="button" disabled={saving} onPress={acknowledge} style={styles.cta}>
+                  <MaterialIcons name="check" size={20} color={colors.onPrimary} />
+                  <Text style={styles.ctaText}>{saving ? 'Acknowledging…' : 'Acknowledge alert'}</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
 
           {/* Incident details */}
           <View style={styles.card}>
@@ -154,18 +206,14 @@ export default function EmergencyContactAlertScreen({ navigation, route }) {
             </View>
           </View>
 
-          {/* Map preview (placeholder: swap for react-native-maps later) */}
           {hasLocation && (
             <View style={[styles.card, { padding: 0, overflow: 'hidden', gap: 0 }]}>
-              <View style={styles.map}>
-                <MaterialIcons name="map" size={96} color="rgba(18,59,93,0.12)" style={StyleSheet.absoluteFill} />
-                <View style={styles.pin}>
-                  <MaterialIcons name="navigation" size={24} color="#fff" />
-                </View>
-              </View>
+              <IncidentMap latitude={incident.lat} longitude={incident.lng} />
               <View style={styles.mapBar}>
                 <MaterialIcons name="location-on" size={20} color={colors.primary} />
-                <Text style={styles.mapText} numberOfLines={1}>GPS: {coords}</Text>
+                <Text style={styles.mapText}>
+                  {live ? 'Live GPS' : 'Last known GPS'} · {new Date(fixTime).toLocaleTimeString()}{'\n'}{coords}
+                </Text>
               </View>
             </View>
           )}
@@ -201,6 +249,8 @@ export default function EmergencyContactAlertScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
+  response: { backgroundColor: colors.surfaceContainer, padding: spacing.md, gap: spacing.xs, borderRadius: 16 },
+  responseTitle: { fontFamily: fonts.manropeBold, fontSize: 17, color: colors.primaryContainer },
   safe: { flex: 1, backgroundColor: colors.background },
   back: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginLeft: spacing.xs },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, gap: spacing.md },
@@ -264,10 +314,6 @@ const styles = StyleSheet.create({
   infoTitle: { fontFamily: fonts.manropeBold, fontSize: 18, color: colors.onSurface },
   infoText: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.onSurfaceVariant, marginTop: 4 },
 
-  map: { height: 176, backgroundColor: colors.surfaceContainerHigh, alignItems: 'center', justifyContent: 'center' },
-  pin: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: colors.error, alignItems: 'center', justifyContent: 'center', ...shadow,
-  },
   mapBar: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.xs, padding: spacing.sm,
     backgroundColor: colors.surfaceContainer, borderTopWidth: 1, borderTopColor: colors.surfaceContainerHigh,

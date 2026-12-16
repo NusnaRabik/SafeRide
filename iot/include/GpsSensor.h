@@ -23,7 +23,7 @@ public:
     }
 
     bool isLocationValid() {
-        return gps.location.isValid();
+        return gps.location.isValid() && gps.location.age() < 5000;
     }
 
     double getLatitude() {

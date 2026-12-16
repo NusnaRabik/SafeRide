@@ -7,6 +7,16 @@ import { formatIncidentDate } from '../../utils/format';
 
 export default function IncidentCard({ incident, onPress }) {
   const ui = INCIDENT_STATUS_UI[incident.status];
+  const received = incident.role === 'CONTACT';
+  const title = received ? incident.riderName : incident.trigger === 'MANUAL_SOS' ? 'SOS request' : 'Accident warning';
+  const label = {
+    NOTIFIED: incident.acknowledgedAt
+      ? (incident.acknowledgedByMe ? 'Active · You acknowledged' : 'Active · Contact acknowledged')
+      : 'Active · Awaiting acknowledgement',
+    AWAITING_RIDER: 'Waiting for your response',
+    CANCELLED_SAFE: 'You confirmed you’re safe',
+    RESOLVED: received ? 'Rider marked safe' : 'Resolved',
+  }[incident.serverStatus] || ui.label;
 
   return (
     <TouchableOpacity activeOpacity={0.8} style={styles.card} onPress={onPress}>
@@ -15,9 +25,9 @@ export default function IncidentCard({ incident, onPress }) {
           <MaterialIcons name={ui.icon} size={22} color={ui.color} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.name} numberOfLines={1}>{incident.riderName}</Text>
+          <Text style={styles.name} numberOfLines={1}>{title}</Text>
           <Text style={styles.date}>{formatIncidentDate(incident.occurredAt)}</Text>
-          <Text style={[styles.status, { color: ui.color }]} numberOfLines={1}>{ui.label}</Text>
+          <Text style={[styles.status, { color: ui.color }]}>{label}</Text>
         </View>
       </View>
       <MaterialIcons name="chevron-right" size={20} color={colors.chevron} />

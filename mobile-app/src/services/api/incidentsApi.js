@@ -4,8 +4,7 @@ import { INCIDENT_STATUS } from '../../constants/incidentStatus';
 // ---- history list ----------------------------------------------------------
 // The history screen expects: { id: 'i1', riderName, occurredAt, status: INCIDENT_STATUS.ACCIDENT | SAFE }
 //
-// "SAFE"     = the rider answered "I'M OK" (or pressed the helmet's cancel button).
-// "ACCIDENT" = everything else: an alert is pending, was sent to contacts, or was resolved afterwards.
+// Safe includes both cancelled warnings and resolved emergencies.
 // Extras: `role` ('RIDER' = your own incident, 'CONTACT' = an alert you received as someone's
 // emergency contact) and `serverStatus` (the exact status, used to pick the right screen on tap).
 
@@ -13,9 +12,12 @@ const toApp = (i) => ({
   id: String(i.id),
   riderName: i.riderName,
   occurredAt: i.detectedAt,
-  status: i.status === 'CANCELLED_SAFE' ? INCIDENT_STATUS.SAFE : INCIDENT_STATUS.ACCIDENT,
+  status: ['CANCELLED_SAFE', 'RESOLVED'].includes(i.status) ? INCIDENT_STATUS.SAFE : INCIDENT_STATUS.ACCIDENT,
+  trigger: i.trigger,
   role: i.role,
   serverStatus: i.status,
+  acknowledgedAt: i.acknowledgedAt,
+  acknowledgedByMe: i.acknowledgedByMe,
 });
 
 // Newest first (the backend already sorts)
@@ -29,8 +31,14 @@ export async function fetchIncidents() {
 // The alert waiting for the rider's answer right now, or null.
 // { id, secondsRemaining } - secondsRemaining is measured by the server's clock.
 export async function fetchPendingIncident() {
-  const { incident } = await api.get('/incidents/pending');
-  return incident ? { id: String(incident.id), secondsRemaining: incident.secondsRemaining } : null;
+  const { incident, activeAlertId } = await api.get('/incidents/pending');
+  if (activeAlertId) return { id: String(activeAlertId), notified: true };
+  if (!incident) return null;
+  return {
+    id: String(incident.id),
+    secondsRemaining: incident.secondsRemaining,
+    deadline: Date.now() + (incident.remainingMs ?? incident.secondsRemaining * 1000),
+  };
 }
 
 // Everything about one incident. For the rider: incident, rider, events, notifiedContacts, sensors.
@@ -68,5 +76,5 @@ export async function resolveIncident(id) {
 // Active alerts this person received as someone's emergency contact (newest first).
 export async function fetchReceivedAlerts() {
   const { incidents } = await api.get('/incidents/received');
-  return incidents.map((i) => ({ id: String(i.id), riderName: i.riderName, trigger: i.trigger }));
+  return incidents.map((i) => ({ id: String(i.id), notificationId: i.notificationId, riderName: i.riderName, trigger: i.trigger }));
 }

@@ -35,7 +35,9 @@ const idFrom = (req) => {
 // Normalises and validates a number, rejects the rider's own number, finds the contact's account
 async function resolvePhone(rawPhone, rider) {
   const phone = normalizePhone(rawPhone);
-  if (!isValidPhone(phone)) throw new ApiError(400, 'Enter a valid mobile number');
+  if (!isValidPhone(phone) || (phone.startsWith('+94') && !/^\+94[1-9]\d{8}$/.test(phone))) {
+    throw new ApiError(400, 'Enter a valid mobile number');
+  }
   if (rider.phone && rider.phone === phone) throw new ApiError(400, "You can't add your own number as an emergency contact");
   const account = await User.findOne({ where: { phone, id: { [Op.ne]: rider.id } } });
   return { phone, linkedUserId: account ? account.id : null };

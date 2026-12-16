@@ -12,6 +12,7 @@ import HomeHeader from '../../components/home/HomeHeader';
 import HelmetStatusCard from '../../components/home/HelmetStatusCard';
 import ReadinessCard from '../../components/home/ReadinessCard';
 import SosCard from '../../components/home/SosCard';
+import { sendSos } from '../../services/api/incidentsApi';
 
 export default function HomeScreen({ navigation }) {
   const user = useCurrentUser();
@@ -21,12 +22,12 @@ export default function HomeScreen({ navigation }) {
 
   // Pair Helmet → Pre-Ride Check (pair, verify internet + contact, then start the ride)
   const handlePairHelmet = () => {
-    navigation?.navigate('PreRideCheck');
+    navigation?.navigate('Ride');
   };
 
   // Start Ride also goes through the safety checks first
   const handleStartRide = () => {
-    navigation?.navigate('PreRideCheck');
+    navigation?.navigate('Ride');
   };
 
   const handleSos = () => {
@@ -35,8 +36,13 @@ export default function HomeScreen({ navigation }) {
       {
         text: 'Send SOS',
         style: 'destructive',
-        onPress: () => {
-          // TODO: call the backend SOS endpoint (POST /incidents/sos) with the current location
+        onPress: async () => {
+          try {
+            const incident = await sendSos();
+            navigation.navigate('EmergencyNotificationSent', { incidentId: incident.id, requestFix: true });
+          } catch (error) {
+            Alert.alert('SOS not confirmed', error.message);
+          }
         },
       },
     ]);

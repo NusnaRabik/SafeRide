@@ -6,6 +6,7 @@
   "private": true,
   
   "scripts": {
+    "db:local": "mysqld --no-defaults --datadir=./.local-mysql/data --port=3307 --bind-address=127.0.0.1 --mysqlx=OFF --console",
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "device": "node scripts/device.js",

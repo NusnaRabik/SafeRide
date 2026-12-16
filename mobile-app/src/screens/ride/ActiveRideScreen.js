@@ -269,7 +269,7 @@ export default function ActiveRideScreen({ navigation }) {
     // Reset navigation history for the completed ride flow
     navigation?.reset({
       index: 1,
-      routes: [{ name: 'PreRideCheck' }, { name: 'RideHistory' }],
+      routes: [{ name: 'Main', params: { screen: 'Ride' } }, { name: 'RideHistory' }],
     });
   };
 
@@ -280,7 +280,7 @@ export default function ActiveRideScreen({ navigation }) {
     setSendingSos(true);
     try {
       const incident = await session.sendSos();
-      navigation?.navigate('EmergencyNotificationSent', { incidentId: incident.id });
+      navigation?.navigate('EmergencyNotificationSent', { incidentId: incident.id, requestFix: true });
     } catch (e) {
       Alert.alert(
         'SOS was NOT sent',

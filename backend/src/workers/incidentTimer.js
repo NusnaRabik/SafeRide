@@ -8,6 +8,14 @@ const { escalate, responseWindowSeconds } = require('../services/incidentService
 
 let running = false;
 
+// Wake at the actual deadline. The periodic sweep also recovers after a restart.
+function scheduleDeadline(incident) {
+  const deadline = incident.detectedAt.getTime() + responseWindowSeconds() * 1000;
+  const timer = setTimeout(sweep, Math.max(0, deadline - Date.now()));
+  timer.unref();
+  return timer;
+}
+
 async function sweep() {
   if (running) return; // never overlap runs
   running = true;
@@ -30,10 +38,10 @@ async function sweep() {
 }
 
 function start() {
-  const timer = setInterval(sweep, 3000);
+  const timer = setInterval(sweep, 1000);
   timer.unref(); // don't keep the process (or tests) alive
   console.log(`Incident timer running (rider response window: ${responseWindowSeconds()}s)`);
   return timer;
 }
 
-module.exports = { start, sweep };
+module.exports = { start, sweep, scheduleDeadline };

@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
-import { View, Text, Pressable, Alert, ActivityIndicator, StyleSheet } from 'react-native';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { View, Text, Pressable, Alert, ActivityIndicator, StyleSheet, Linking, Button } from 'react-native';
+import * as Location from 'expo-location';
+import { api } from '../../services/api/apiClient';
 import { MaterialIcons } from '@expo/vector-icons';
 import { fonts } from '../../constants/theme';
 import IncidentResultLayout from '../../components/incidents/IncidentResultLayout';
@@ -7,61 +9,62 @@ import useIncidentDetail from '../../hooks/useIncidentDetail';
 import useReturnTarget from '../../hooks/useReturnTarget';
 import { resolveIncident } from '../../services/api/incidentsApi';
 
-// Sample content for when the screen is opened without an incident (demo shortcut)
-const DEMO_CONTACTS = [
-  { name: 'Mom', priority: 1, status: 'SENT' },
-  { name: 'Emergency Contact 2', priority: 2, status: 'SENT' },
-];
+import { markSeen } from '../../services/api/seenAlerts';
 
-// What each delivery state means for the rider. QUEUED = accepted, waiting to be delivered.
-// FAILED = that person has no SafeRide account, so nothing could be sent to them.
 const STATUS = {
   SENT: { label: 'Sent', icon: 'check', bg: '#ecfdf5', border: 'rgba(134,239,172,0.8)', fg: '#047857' },
   QUEUED: { label: 'Queued', icon: 'schedule', bg: '#eff6ff', border: '#bfdbfe', fg: '#1d4ed8' },
   FAILED: { label: 'Not reached', icon: 'error-outline', bg: '#fef2f2', border: '#fecaca', fg: '#b91c1c' },
 };
 
-// Wording depends on how the alert came about
-function wording(incident, reason) {
-  if (reason === 'RESPONSE_TIMEOUT' || reason === 'APP_TIMEOUT') {
-    return {
-      banner: 'POSSIBLE ACCIDENT DETECTED',
-      eyebrow: 'No response detected',
-      text: "You didn't respond to the accident alert. An emergency notification has been sent to your saved contacts.",
-    };
-  }
-  if (reason === 'RIDER_REQUESTED_HELP') {
-    return {
-      banner: 'POSSIBLE ACCIDENT DETECTED',
-      eyebrow: 'Alert sent',
-      text: 'You asked for help. Your emergency contacts are being notified.',
-    };
-  }
-  if (reason === 'MANUAL_SOS' || reason === 'HELMET_SOS' || incident?.trigger === 'MANUAL_SOS') {
-    return { banner: 'SOS SENT', eyebrow: 'SOS sent', text: 'Your SOS has been sent to your emergency contacts.' };
-  }
-  return {
-    banner: 'EMERGENCY ALERT',
-    eyebrow: 'Alert sent',
-    text: 'An emergency notification has been sent to your saved contacts.',
-  };
-}
-
-const roleOf = (priority) => (priority === 1 ? 'Primary Contact' : 'Secondary');
-
 export default function EmergencyNotificationSentScreen({ navigation, route }) {
   const { incidentId } = route?.params || {};
-  const { detail, loading, error, reload } = useIncidentDetail(incidentId);
+  const { detail, loading, error, reload } = useIncidentDetail(incidentId, { pollMs: 3000 });
   const [resolving, setResolving] = useState(false);
   const { returnLabel, returnIcon, goBack } = useReturnTarget(navigation);
 
-  const demo = !incidentId;
-  const contacts = demo ? DEMO_CONTACTS : detail ? detail.notifiedContacts : [];
-  const events = detail?.events || [];
-  const notifyEvent = [...events].reverse().find((e) => e.type === 'CONTACTS_NOTIFIED' || e.type === 'NO_CONTACTS');
-  const copy = wording(detail?.incident, notifyEvent?.meta?.reason);
-
+  const contacts = detail?.notifiedContacts || [];
+  const winner = contacts.find(c => c.acknowledgedAt);
   const status = detail?.incident?.status;
+  useEffect(() => {
+    if (detail?.isRider && detail.incident.trigger === 'AUTO') void markSeen('rider-' + detail.incident.id);
+  }, [detail]);
+  const [gpsMessage, setGpsMessage] = useState('');
+  const [locating, setLocating] = useState(false);
+  const requested = useRef(null);
+  const missing = status === 'NOTIFIED' && detail?.isRider && detail.incident.lat == null;
+  const shareFix = useCallback(async () => {
+    setLocating(true);
+    let timer;
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (!permission.granted) throw new Error('Allow location access in app settings, then retry.');
+      if (!(await Location.hasServicesEnabledAsync())) throw new Error('Turn on location services and retry.');
+      const fix = await Promise.race([
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('No GPS fix yet. Retry when a signal is available.')), 20000);
+        }),
+      ]);
+      const { latitude, longitude, accuracy } = fix.coords;
+      await api.patch('/incidents/' + incidentId + '/location', {
+        lat: latitude, lng: longitude, accuracy: accuracy == null || accuracy < 0 ? undefined : accuracy,
+      });
+      setGpsMessage('Location shared.');
+    } catch (e) {
+      setGpsMessage(e.message || 'Could not share location.');
+    } finally {
+      clearTimeout(timer);
+      await reload();
+      setLocating(false);
+    }
+  }, [incidentId, reload]);
+
+  useEffect(() => {
+    if (!missing || !route.params?.requestFix || requested.current === incidentId) return;
+    requested.current = incidentId;
+    void shareFix();
+  }, [missing, route.params?.requestFix, incidentId, shareFix]);
 
   // "I'm safe now": tells the contacts the emergency is over. Asks first: a mistaken tap
   // would tell people who may be on their way that nothing is wrong.
@@ -88,33 +91,40 @@ export default function EmergencyNotificationSentScreen({ navigation, route }) {
       ]
     );
 
-  const loaded = demo || !!detail;
-  const delivered = contacts.some((c) => c.status !== 'FAILED');
-  const anyFailed = contacts.some((c) => c.status === 'FAILED');
-  const nobodyReached = loaded && !delivered;
+  const loaded = !!detail;
+  const nobodyReached = loaded && !contacts.some(c => c.registered);
+  const anyFailed = contacts.some(c => !c.registered);
+  const resolved = status === 'RESOLVED';
+  const message = resolved ? 'Your contacts can see that you marked yourself safe.'
+    : nobodyReached ? 'No registered emergency contacts were available. Call for help directly.'
+    : winner ? (winner.name || 'A contact') + ' acknowledged your alert. The emergency is still active.'
+    : 'All registered contacts were alerted together. Waiting for acknowledgement.';
 
   return (
     <IncidentResultLayout
-      tone="danger"
-      bannerText={copy.banner}
-      eyebrow={nobodyReached ? 'Action needed' : copy.eyebrow}
-      title={nobodyReached ? 'Contacts Could Not Be Reached' : 'Emergency Notification Sent'}
-      description={
-        nobodyReached
-          ? 'None of your emergency contacts has a SafeRide account yet, so no alert could be delivered. Please call them, or call emergency services, if you need help.'
-          : copy.text
-      }
-      ringIcon={nobodyReached ? 'phone-disabled' : 'notifications-none'}
-      ringLabel={nobodyReached ? 'NO ONE REACHED' : 'NOTIFICATION SENT'}
+      tone={resolved ? 'safe' : 'danger'}
+      bannerText={resolved ? 'RESOLVED' : 'EMERGENCY ALERT'}
+      eyebrow={detail?.incident.trigger === 'AUTO' ? 'Accident detected' : 'SOS'}
+      title={resolved ? 'You marked yourself safe' : 'Emergency alert status'}
+      description={loaded ? message : 'Checking contact status…'}
+      ringIcon={resolved ? 'check' : nobodyReached ? 'phone-disabled' : 'notifications-none'}
+      ringLabel={resolved ? 'RESOLVED' : !loaded ? 'CHECKING' : nobodyReached ? 'NOT REACHED' : winner ? 'ACKNOWLEDGED' : 'ACTIVE'}
       returnLabel={returnLabel}
       returnIcon={returnIcon}
       onReturn={goBack}
     >
-      <Text style={styles.note}>Returning does not cancel the notifications already sent.</Text>
+      {!!error && <Text style={styles.note}>Connection lost. Retrying?</Text>}
+      {missing && (
+        <View style={styles.card}>
+          <Text style={styles.cardNote}>{locating ? 'Getting your location…' : gpsMessage || 'No location attached.'}</Text>
+          {!locating && <Button title="Share current location" onPress={shareFix} />}
+          {!locating && !!gpsMessage && <Button title="Open settings" onPress={() => Linking.openSettings()} />}
+        </View>
+      )}
 
       <View style={styles.card}>
         <View style={styles.cardHeader}>
-          <Text style={styles.cardTitle}>EMERGENCY NOTIFICATIONS SENT TO</Text>
+          <Text style={styles.cardTitle}>CONTACT RESPONSES</Text>
           <View style={styles.greenDot} />
         </View>
 
@@ -125,7 +135,9 @@ export default function EmergencyNotificationSentScreen({ navigation, route }) {
         )}
 
         {contacts.map((c, i) => {
-          const s = STATUS[c.status] || STATUS.QUEUED;
+          const s = c.acknowledgedAt ? { ...STATUS.SENT, label: 'Acknowledged' }
+            : c.readAt ? { ...STATUS.QUEUED, label: 'Viewed' }
+            : !c.registered ? STATUS.FAILED : { ...STATUS.QUEUED, label: resolved ? 'Not viewed' : 'Awaiting view' };
           return (
             <View key={`${c.name}-${i}`} style={styles.row}>
               <View style={styles.rowLeft}>
@@ -133,7 +145,7 @@ export default function EmergencyNotificationSentScreen({ navigation, route }) {
                   <Text style={styles.indexText}>{i + 1}</Text>
                 </View>
                 <Text style={styles.name} numberOfLines={1}>
-                  {c.name} <Text style={styles.role}>({roleOf(c.priority)})</Text>
+                  {c.name || 'Contact'}
                 </Text>
               </View>
               <View style={[styles.pill, { backgroundColor: s.bg, borderColor: s.border }]}>
@@ -205,7 +217,6 @@ const styles = StyleSheet.create({
   index: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#f1f3ff', alignItems: 'center', justifyContent: 'center' },
   indexText: { fontFamily: fonts.manropeBold, fontSize: 10, color: '#123b5d' },
   name: { fontFamily: fonts.manropeBold, fontSize: 12, color: '#1e293b', flexShrink: 1 },
-  role: { fontFamily: fonts.bodyMedium, fontSize: 11, color: '#64748b' },
   pill: {
     flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 999,
     paddingHorizontal: 10, paddingVertical: 2,

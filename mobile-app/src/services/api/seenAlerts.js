@@ -4,6 +4,8 @@ import * as SecureStore from 'expo-secure-store';
 // not pushed in front of the person again every few seconds (or every time the app restarts).
 const KEY = 'saferide_seen_alerts';
 const KEEP = 50;
+export const seenKey = (incidentId, notificationId) =>
+  notificationId ? 'contact-' + notificationId + '-' + incidentId : String(incidentId);
 let cache = null;
 
 async function load() {

@@ -1,12 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { PRIORITY } from '../constants/priorities';
 import * as api from '../services/api/contactsApi';
-
-// Primary contacts are alerted first
-const sortByPriority = (list) =>
-  [...list].sort((a, b) =>
-    a.priority === b.priority ? 0 : a.priority === PRIORITY.PRIMARY ? -1 : 1
-  );
 
 export default function useContacts() {
   const [contacts, setContacts] = useState([]);
@@ -18,7 +11,7 @@ export default function useContacts() {
     if (!silent) setLoading(true);
     try {
       const data = await api.fetchContacts();
-      setContacts(sortByPriority(data));
+      setContacts(data);
       setError(null);
     } catch (e) {
       setError(e);
@@ -36,12 +29,12 @@ export default function useContacts() {
 
   const addContact = async (data) => {
     const created = await api.createContact(data);
-    setContacts((prev) => sortByPriority([...prev, created]));
+    setContacts((prev) => [...prev, created]);
   };
 
   const editContact = async (id, data) => {
     const updated = await api.updateContact(id, data);
-    setContacts((prev) => sortByPriority(prev.map((c) => (c.id === id ? updated : c))));
+    setContacts((prev) => prev.map((c) => (c.id === id ? updated : c)));
   };
 
   const deleteContact = async (id) => {

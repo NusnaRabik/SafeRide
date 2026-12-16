@@ -78,6 +78,7 @@ async function request(method, path, { body, auth = true } = {}) {
 }
 
 export const api = {
+  delete: (path, opts) => request('DELETE', path, opts),
   get: (path, opts) => request('GET', path, opts),
   post: (path, body, opts) => request('POST', path, { ...opts, body: body === undefined ? {} : body }),
   put: (path, body, opts) => request('PUT', path, { ...opts, body }),

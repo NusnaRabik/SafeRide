@@ -19,10 +19,12 @@ export default function WelcomeScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safe}>
       <Pressable style={styles.container} onPress={handleContinue} accessibilityLabel="Continue">
-        {/* Radar backdrop */}
-        <View style={styles.backdrop} pointerEvents="none">
-          <PingCircle size={384} color="rgba(224,232,255,0.6)" duration={4000} />
-          <View style={styles.staticCircle} />
+        <View style={styles.hero} pointerEvents="none">
+          <View style={styles.backdrop}>
+            <PingCircle size={384} color="rgba(224,232,255,0.6)" duration={4000} />
+            <View style={styles.staticCircle} />
+          </View>
+          <BrandLogo />
         </View>
 
         <View style={styles.top}>
@@ -30,9 +32,6 @@ export default function WelcomeScreen({ navigation }) {
         </View>
 
         <View style={styles.center}>
-          <View style={{ marginBottom: spacing.lg }}>
-            <BrandLogo />
-          </View>
           <Text style={styles.title}>{APP_NAME}</Text>
           <Text style={styles.tagline}>{APP_SLOGAN}</Text>
 
@@ -70,8 +69,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
     overflow: 'hidden',
   },
+  hero: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     opacity: 0.4,
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(232,237,255,0.7)',
   },
   top: { paddingTop: spacing.md, alignItems: 'center' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', maxWidth: 320 },
+  center: { marginVertical: spacing.lg, alignItems: 'center', maxWidth: 320 },
   title: { fontFamily: fonts.manropeBold, fontSize: 28, lineHeight: 36, letterSpacing: -0.5, color: colors.primaryContainer },
   tagline: {
     fontFamily: fonts.bodyMedium,

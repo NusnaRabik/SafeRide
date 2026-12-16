@@ -176,3 +176,71 @@ describe('alerts received as a contact (what a contact\u2019s phone polls)', () 
     expect(detail.body.incident.status).toBe('RESOLVED');
   });
 });
+
+it('streams GPS to the alerted account only and freezes the pin after resolution', async () => {
+  const { consume } = require('../src/workers/firebaseListener');
+  const uid = 'SR-GPS-' + stamp;
+  deviceUids.push(uid);
+  await Device.create({ deviceUid: uid, userId: rider.user.id, pairedAt: new Date() });
+  const packet = { EventId: 'helmet-1', Timestamp: Date.now() - 5000, Status: 'ACCIDENT DETECTED' };
+  expect(await consume(uid, { ...packet, Timestamp: Date.now() - 90000 }, true)).toBeUndefined();
+  const { incident } = await consume(uid, packet);
+  const path = '/api/incidents/' + incident.id;
+  expect(incident.lat).toBeNull();
+  expect((await consume(uid, packet)).created).toBe(false);
+  expect((await call('get', path, contact.auth)).status).toBe(404);
+  await call('post', path + '/escalate', rider.auth, {});
+  const fix = { ...packet, Status: 'LOCATION', Timestamp: Date.now(), Latitude: 7.12, Longitude: 80.24 };
+  await consume(uid, fix);
+  await consume(uid, { ...fix, Latitude: 55, Timestamp: fix.Timestamp - 1 });
+  await consume(uid, { ...fix, Latitude: 100, Timestamp: fix.Timestamp + 1 });
+  expect((await call('get', path, contact.auth)).body.incident).toMatchObject({
+    lat: 7.12, lng: 80.24, locationAt: fix.Timestamp, status: 'NOTIFIED',
+  });
+  expect((await call('get', path, stranger.auth)).status).toBe(404);
+  await call('post', path + '/resolve', rider.auth);
+  await consume(uid, { ...fix, Latitude: 8, Timestamp: fix.Timestamp + 2 });
+  expect((await call('get', path, contact.auth)).body.incident.lat).toBe(7.12);
+});
+
+it('routes a new Firebase accident to the rider and automatically alerts the saved contact after timeout', async () => {
+  const { consume } = require('../src/workers/firebaseListener');
+  const { sweep } = require('../src/workers/incidentTimer');
+  const { responseWindowSeconds } = require('../src/services/incidentService');
+  const uid = 'SR-AUTO-' + stamp;
+  deviceUids.push(uid);
+  const owner = await makeUser('AutoRider');
+  const recipient = await makeUser('AutoContact');
+  await Device.create({ deviceUid: uid, userId: owner.user.id, pairedAt: new Date() });
+  await EmergencyContact.create({ userId: owner.user.id, name: 'Contact', phone: recipient.user.phone });
+  const packet = { Status: 'ACCIDENT DETECTED', Latitude: 7.1, Longitude: 80.1 };
+  expect(await consume(uid, packet, true)).toBeUndefined();
+  const { incident } = await consume(uid, packet);
+  const received = () => call('get', '/api/incidents/received', recipient.auth);
+  const pending = await call('get', '/api/incidents/pending', owner.auth);
+  expect(pending.body.incident).toMatchObject({ id: incident.id, trigger: 'AUTO', status: 'AWAITING_RIDER' });
+  expect((await received()).body.incidents).toHaveLength(0);
+  await incident.update({ detectedAt: new Date(Date.now() - (responseWindowSeconds() + 1) * 1000) });
+  await sweep();
+  expect((await received()).body.incidents).toMatchObject([{ id: incident.id, status: 'NOTIFIED' }]);
+  const detail = await call('get', '/api/incidents/' + incident.id, recipient.auth);
+  expect(detail.body.incident).toMatchObject({ lat: 7.1, lng: 80.1 });
+  expect(detail.body.notificationId).toBeTruthy();
+  expect((await received()).body.incidents[0].notificationId).toBe(detail.body.notificationId);
+  const ack = '/api/notifications/' + detail.body.notificationId + '/read';
+  expect((await call('patch', ack, owner.auth, {})).status).toBe(404);
+  expect((await call('patch', ack, recipient.auth, {})).body.notification.readAt).toBeTruthy();
+
+  const { Ride } = require('../src/models');
+  const ride = await Ride.create({ userId: owner.user.id });
+  const next = await consume(uid, packet);
+  expect(next.incident.id).not.toBe(incident.id);
+  expect(next.incident.rideId).toBe(ride.id);
+  expect(next.incident.status).toBe('AWAITING_RIDER');
+  const repeat = await consume(uid, { ...packet, Latitude: 7.25 });
+  expect(repeat.incident.id).toBe(next.incident.id);
+  expect(repeat.incident.lat).toBeCloseTo(7.25);
+  await next.incident.update({ detectedAt: new Date(Date.now() - (responseWindowSeconds() + 1) * 1000) });
+  await sweep();
+  expect((await received()).body.incidents.map(i => i.id)).toContain(next.incident.id);
+});

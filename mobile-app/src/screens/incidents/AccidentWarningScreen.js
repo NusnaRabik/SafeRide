@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ScrollView, View, Text, Pressable, Animated, Easing, Vibration, BackHandler, ActivityIndicator, StyleSheet,
+  ScrollView, View, Text, Pressable, Animated, Vibration, BackHandler, ActivityIndicator, StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -10,7 +10,7 @@ import PulseDot from '../../components/incidents/PulseDot';
 import { cancelIncident, escalateIncident, fetchIncident } from '../../services/api/incidentsApi';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-const MAX_SECONDS = 8; // the on-screen countdown
+const MAX_SECONDS = 20;
 const RADIUS = 44;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const RING = 256;
@@ -21,15 +21,12 @@ export default function AccidentWarningScreen({ navigation, route }) {
   const { incidentId, secondsRemaining } = route?.params || {};
   const live = !!incidentId;
 
-  // 8 seconds, or whatever is left of the rider's window if the alert took a while to reach the phone
-  const total = useRef(
-    Math.max(1, Math.min(MAX_SECONDS, Number.isFinite(secondsRemaining) ? Math.ceil(secondsRemaining) : MAX_SECONDS))
-  ).current;
-
-  const [seconds, setSeconds] = useState(total);
+  // A delayed warning must not restart the server's response window.
+  const deadline = useRef(route?.params?.deadline ?? Date.now() + (secondsRemaining ?? MAX_SECONDS) * 1000);
+  const [seconds, setSeconds] = useState(() => Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000)));
   const [busy, setBusy] = useState(null); // 'ok' | 'sos' | null
   const [notice, setNotice] = useState('');
-  const progress = useRef(new Animated.Value(1)).current;
+  const progress = useRef(new Animated.Value(seconds / MAX_SECONDS)).current;
   const resolved = useRef(false);
   const alertStarted = useRef(false);
   const retryTimer = useRef(null);
@@ -48,9 +45,19 @@ export default function AccidentWarningScreen({ navigation, route }) {
 
   // Ring animation, vibration, and blocking the Android back button
   useEffect(() => {
-    Animated.timing(progress, {
-      toValue: 0, duration: total * 1000, easing: Easing.linear, useNativeDriver: false,
-    }).start();
+    resolved.current = false;
+    // Drive both the SVG and digits by elapsed time, independent of animation speed.
+    let frame;
+    let lastSecond;
+    const tick = () => {
+      const remaining = Math.max(0, deadline.current - Date.now());
+      const value = Math.ceil(remaining / 1000);
+      progress.setValue(Math.min(1, remaining / (MAX_SECONDS * 1000)));
+      if (value !== lastSecond) setSeconds(value);
+      lastSecond = value;
+      if (remaining > 0) frame = requestAnimationFrame(tick);
+    };
+    tick();
     Vibration.vibrate([0, 500, 500], true);
     const back = BackHandler.addEventListener('hardwareBackPress', () => true);
     return () => {
@@ -58,30 +65,28 @@ export default function AccidentWarningScreen({ navigation, route }) {
       clearTimeout(retryTimer.current);
       Vibration.cancel();
       back.remove();
-      progress.stopAnimation();
+      cancelAnimationFrame(frame);
     };
-  }, [progress, total]);
-
-  // Countdown
-  useEffect(() => {
-    const id = setInterval(() => setSeconds((s) => Math.max(s - 1, 0)), 1000);
-    return () => clearInterval(id);
-  }, []);
+  }, [progress]);
 
   // The server is the authority. If the helmet's own cancel button was pressed, or the server's
   // timer already alerted the contacts, follow it instead of showing a stale countdown.
   useEffect(() => {
     if (!live) return undefined;
-    const id = setInterval(async () => {
+    const sync = async () => {
       if (resolved.current) return;
       try {
         const { incident } = await fetchIncident(incidentId);
-        if (incident.status === 'CANCELLED_SAFE') finish('RiderConfirmedSafe', { incidentId });
+        if (incident.status === 'AWAITING_RIDER' && Number.isFinite(incident.remainingMs)) {
+          deadline.current = Math.min(deadline.current, Date.now() + incident.remainingMs);
+        } else if (incident.status === 'CANCELLED_SAFE') finish('RiderConfirmedSafe', { incidentId });
         else if (incident.status === 'NOTIFIED' || incident.status === 'RESOLVED') finish('EmergencyNotificationSent', { incidentId });
       } catch {
         /* offline: keep counting down */
       }
-    }, 2000);
+    };
+    sync();
+    const id = setInterval(sync, 2000);
     return () => clearInterval(id);
   }, [live, incidentId, finish]);
 
@@ -99,7 +104,7 @@ export default function AccidentWarningScreen({ navigation, route }) {
       for (let attempt = 0; attempt < 15 && !resolved.current; attempt += 1) {
         try {
           await escalateIncident(incidentId, reason);
-          finish('EmergencyNotificationSent', { incidentId });
+          finish('EmergencyNotificationSent', { incidentId, requestFix: true });
           return;
         } catch (e) {
           if (e.status === 409) {
@@ -107,9 +112,9 @@ export default function AccidentWarningScreen({ navigation, route }) {
             finish('RiderConfirmedSafe', { incidentId });
             return;
           }
-          setNotice('No connection. Your contacts will still be alerted automatically.');
+          if (e.status !== 425) setNotice('No connection. Your contacts will still be alerted automatically.');
           await new Promise((resolve) => {
-            retryTimer.current = setTimeout(resolve, 3000);
+            retryTimer.current = setTimeout(resolve, e.status === 425 ? 200 : 3000);
           });
         }
       }
@@ -119,8 +124,8 @@ export default function AccidentWarningScreen({ navigation, route }) {
 
   // Countdown finished with no answer
   useEffect(() => {
-    if (seconds === 0) sendAlert('APP_TIMEOUT');
-  }, [seconds, sendAlert]);
+    if (seconds === 0 && !busy) sendAlert('APP_TIMEOUT');
+  }, [seconds, busy, sendAlert]);
 
   const handleOk = async () => {
     if (resolved.current || busy === 'ok') return;
@@ -192,7 +197,7 @@ export default function AccidentWarningScreen({ navigation, route }) {
           <Pressable
             style={({ pressed }) => [styles.okBtn, pressed && styles.pressed]}
             onPress={handleOk}
-            disabled={busy === 'ok'}
+            disabled={!!busy}
             accessibilityRole="button"
             accessibilityLabel="I'm OK, I'm safe"
           >
@@ -206,7 +211,7 @@ export default function AccidentWarningScreen({ navigation, route }) {
           <Pressable
             style={({ pressed }) => [styles.sosBtn, pressed && styles.pressed]}
             onPress={() => sendAlert('RIDER_REQUESTED_HELP')}
-            disabled={busy === 'sos'}
+            disabled={!!busy}
             accessibilityRole="button"
             accessibilityLabel="Send SOS now"
           >

@@ -12,7 +12,6 @@ import { createDistanceTracker, GOOD_ACCURACY_M } from '../utils/geo';
 //  - ending the ride and sending an SOS
 
 const PLACE_NAME_TIMEOUT_MS = 4000;
-const SOS_FIX_TIMEOUT_MS = 4000;
 
 const withTimeout = (promise, ms) =>
   Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
@@ -33,26 +32,12 @@ async function placeName(point) {
   }
 }
 
-// A fresh position for an SOS. Resolves null if there is no permission, no signal, or it takes too long.
-async function freshPosition() {
-  try {
-    const permission = await Location.getForegroundPermissionsAsync();
-    if (permission.status !== 'granted') return null;
-    const loc = await withTimeout(
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-      SOS_FIX_TIMEOUT_MS
-    );
-    return { lat: loc.coords.latitude, lng: loc.coords.longitude, accuracy: loc.coords.accuracy };
-  } catch {
-    return null;
-  }
-}
-
 export default function useRideSession() {
   const [status, setStatus] = useState('starting'); // 'starting' | 'active' | 'error'
   const [error, setError] = useState(null);
   const [seconds, setSeconds] = useState(0);
   const [distanceKm, setDistanceKm] = useState(0);
+  const recentFix = useRef(null);
   const [gps, setGps] = useState('pending'); // 'pending' | 'on' | 'denied' | 'unavailable'
   const [weakSignal, setWeakSignal] = useState(false); // readings arrive but are too coarse for distance (indoors)
 
@@ -117,6 +102,7 @@ export default function useRideSession() {
         const subscription = await Location.watchPositionAsync(
           { accuracy: Location.Accuracy.Balanced, distanceInterval: 10, timeInterval: 5000 },
           (loc) => {
+            recentFix.current = loc;
             if (__DEV__) console.log('[gps] fix, accuracy:', loc.coords.accuracy, 'm');
             setWeakSignal(loc.coords.accuracy != null && loc.coords.accuracy > GOOD_ACCURACY_M);
             const km = trackerRef.current.add({
@@ -174,16 +160,14 @@ export default function useRideSession() {
   }, [stopWatching]);
 
   // ---- SOS: alerts the emergency contacts now. Throws if it could not be sent. ----
-  // Uses a fresh position when the phone can get one within a few seconds, otherwise the
-  // latest position seen during the ride, otherwise no position (the alert still goes out).
+  // Send immediately. The result screen requests GPS if there is no recent fix.
   const sendSos = useCallback(async () => {
     const body = {};
-    const fresh = await freshPosition();
-    const point = fresh || trackerRef.current.end;
-    if (point) {
-      body.lat = point.lat;
-      body.lng = point.lng;
-      if (fresh && fresh.accuracy != null) body.accuracy = fresh.accuracy;
+    const fix = recentFix.current;
+    if (fix && Date.now() - fix.timestamp < 15000) {
+      body.lat = fix.coords.latitude;
+      body.lng = fix.coords.longitude;
+      if (fix.coords.accuracy >= 0 && fix.coords.accuracy != null) body.accuracy = fix.coords.accuracy;
     }
     if (rideIdRef.current) body.rideId = Number(rideIdRef.current);
     return sendSosRequest(body);

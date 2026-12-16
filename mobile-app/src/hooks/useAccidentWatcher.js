@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Vibration } from 'react-native';
 import { getToken } from '../services/api/tokenStorage';
 import { fetchPendingIncident, fetchReceivedAlerts } from '../services/api/incidentsApi';
-import { hasSeen, markSeen } from '../services/api/seenAlerts';
+import { hasSeen, seenKey } from '../services/api/seenAlerts';
 
 // Opens the right alert screen on whatever screen the person is on:
 //   - the rider's own "Are you OK?" when the helmet reports an accident
@@ -13,7 +13,7 @@ import { hasSeen, markSeen } from '../services/api/seenAlerts';
 // locked, nothing opens (the backend still alerts the contacts on its own timer).
 // Push notifications are the planned fix for that.
 
-const POLL_MS = 3000;
+const POLL_MS = 750;
 // Don't open an alert on top of the rider's own warning, or on the login screens
 const NOT_ON = ['AccidentWarning', 'Welcome', 'Login', 'Register'];
 
@@ -25,12 +25,21 @@ export async function checkForAlerts(navigationRef) {
 
   // 1) The rider's own alert, waiting for an answer. This always comes first.
   const pending = await fetchPendingIncident();
-  if (pending) {
+  if (pending?.notified && !(await hasSeen('rider-' + pending.id))) {
+    const current = navigationRef.getCurrentRoute();
+    if (NOT_ON.includes(current?.name)) return false;
+    if (current?.name === 'EmergencyNotificationSent' && String(current.params?.incidentId) === pending.id) return false;
+    navigationRef.navigate('EmergencyNotificationSent', { incidentId: pending.id, requestFix: true });
+    Vibration.vibrate([0, 400, 200, 400]);
+    return true;
+  }
+  if (pending && !pending.notified) {
     // look again after the network call: the rider may have moved on in the meantime
     if (NOT_ON.includes(navigationRef.getCurrentRoute()?.name)) return false;
     navigationRef.navigate('AccidentWarning', {
       incidentId: pending.id,
       secondsRemaining: pending.secondsRemaining,
+      deadline: pending.deadline,
     });
     return true;
   }
@@ -38,10 +47,12 @@ export async function checkForAlerts(navigationRef) {
   // 2) An alert sent to this person as an emergency contact, that they have not opened yet
   const received = await fetchReceivedAlerts();
   for (const alert of received) {
-    if (await hasSeen(alert.id)) continue;
+    if (await hasSeen(seenKey(alert.id, alert.notificationId))) continue;
+    const current = navigationRef.getCurrentRoute();
+    if (current?.name === 'EmergencyContactAlert' && String(current.params?.incidentId) === alert.id) return false;
     if (NOT_ON.includes(navigationRef.getCurrentRoute()?.name)) return false;
     navigationRef.navigate('EmergencyContactAlert', { incidentId: alert.id });
-    await markSeen(alert.id);
+    Vibration.vibrate([0, 400, 200, 400]);
     return true;
   }
   return false;

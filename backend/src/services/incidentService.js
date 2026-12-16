@@ -21,6 +21,7 @@ async function transition(id, from, values, event, t) {
 function toJson(incident) {
   const respondBy = new Date(new Date(incident.detectedAt).getTime() + responseWindowSeconds() * 1000);
   const waiting = incident.status === 'AWAITING_RIDER';
+  const remainingMs = waiting ? Math.max(0, respondBy - Date.now()) : null;
   return {
     id: incident.id,
     rideId: incident.rideId,
@@ -37,7 +38,8 @@ function toJson(incident) {
     address: incident.address,
     // Only meaningful while waiting for the rider to answer
     respondBy: waiting ? respondBy : null,
-    secondsRemaining: waiting ? Math.max(0, Math.ceil((respondBy - Date.now()) / 1000)) : null,
+    remainingMs,
+    secondsRemaining: waiting ? Math.ceil(remainingMs / 1000) : null,
   };
 }
 
@@ -52,10 +54,9 @@ async function findOwned(userId, id, t) {
 /**
  * Sends the alert to the rider's emergency contacts. Idempotent and race-safe:
  * only the first caller moves the incident to NOTIFIED; everyone else gets null.
- * (Actual FCM sending is the next step: rows are created as QUEUED for a sender to pick up.)
  */
-async function escalate(incidentId, { reason, actor = 'SYSTEM' }) {
-  return sequelize.transaction(async (t) => {
+async function escalate(incidentId, { reason, actor = 'SYSTEM' }, transaction) {
+  const notify = async (t) => {
     const won = await transition(
       incidentId,
       ['DETECTED', 'AWAITING_RIDER'],
@@ -68,7 +69,7 @@ async function escalate(incidentId, { reason, actor = 'SYSTEM' }) {
     const incident = await Incident.findByPk(incidentId, { transaction: t });
     const contacts = await EmergencyContact.findAll({
       where: { userId: incident.userId },
-      order: [['priority', 'ASC'], ['id', 'ASC']],
+      order: [['id', 'ASC']],
       transaction: t,
     });
 
@@ -91,6 +92,12 @@ async function escalate(incidentId, { reason, actor = 'SYSTEM' }) {
         : { incidentId, contactId: c.id, recipientUserId: null, status: 'FAILED', error: 'Contact has no SafeRide account' }
     );
     if (rows.length) await Notification.bulkCreate(rows, { transaction: t });
+    if (rows.length && process.env.NODE_ENV !== 'test' && process.env.FIREBASE_LISTENER_ENABLED === 'true') {
+      t.afterCommit(() => {
+        require('./contactPush').sendContactPush(incidentId)
+          .catch(e => console.error('[push] delivery failed', e.code || e.name));
+      });
+    }
 
     await IncidentEvent.create(
       {
@@ -102,6 +109,29 @@ async function escalate(incidentId, { reason, actor = 'SYSTEM' }) {
       { transaction: t }
     );
     return incident.reload({ transaction: t });
+  };
+  return transaction ? notify(transaction) : sequelize.transaction(notify);
+}
+
+// Lock the incident before checking the winner. Resolution takes the same row lock.
+async function acknowledge(userId, incidentId) {
+  return sequelize.transaction(async (t) => {
+    const incident = await Incident.findByPk(incidentId, { transaction: t, lock: t.LOCK.UPDATE });
+    const mine = await Notification.findOne({
+      where: { incidentId, recipientUserId: userId }, transaction: t, lock: t.LOCK.UPDATE,
+    });
+    if (!mine || !incident || incident.userId === userId) throw new ApiError(404, 'Alert not found');
+    if (incident.status !== 'NOTIFIED') throw new ApiError(409, 'This emergency is closed');
+    const first = await Notification.findOne({
+      where: { incidentId, acknowledgedAt: { [Op.ne]: null } }, transaction: t, lock: t.LOCK.UPDATE,
+    });
+    if (first) return { acknowledgedAt: first.acknowledgedAt, acknowledgedByMe: first.recipientUserId === userId };
+    const now = new Date();
+    await mine.update({ acknowledgedAt: now, readAt: mine.readAt || now }, { transaction: t });
+    await IncidentEvent.create({
+      incidentId, type: 'ACKNOWLEDGED', actor: 'CONTACT', meta: { notificationId: mine.id },
+    }, { transaction: t });
+    return { acknowledgedAt: now, acknowledgedByMe: true };
   });
 }
 
@@ -129,6 +159,9 @@ async function escalateByRider(userId, id, reason = 'RIDER_REQUESTED_HELP') {
   const incident = await findOwned(userId, id);
   if (['NOTIFIED', 'RESOLVED'].includes(incident.status)) return incident; // idempotent
   if (incident.status === 'CANCELLED_SAFE') throw new ApiError(409, 'This incident was already cancelled');
+  if (reason === 'APP_TIMEOUT' && toJson(incident).secondsRemaining > 0) {
+    throw new ApiError(425, 'The rider response window is still open');
+  }
   const result = await escalate(id, { reason, actor: 'RIDER' });
   return result || incident.reload();
 }
@@ -201,17 +234,31 @@ async function getDetailFor(userId, id) {
   if (!incident) throw new ApiError(404, 'Incident not found');
 
   const isRider = incident.userId === userId;
+  let received;
   if (!isRider) {
-    const received = await Notification.findOne({ where: { incidentId: id, recipientUserId: userId } });
+    received = await Notification.findOne({ where: { incidentId: id, recipientUserId: userId } });
     if (!received) throw new ApiError(404, 'Incident not found'); // don't reveal that it exists
   }
 
+  const fix = await DeviceReading.findOne({
+    where: { incidentId: id, lat: { [Op.ne]: null }, lng: { [Op.ne]: null } },
+    attributes: ['receivedAt', 'payload'], order: [['id', 'DESC']],
+  });
   const base = {
     isRider,
-    incident: toJson(incident),
+    incident: { ...toJson(incident), locationAt: fix?.payload?.Timestamp || fix?.receivedAt || incident.updatedAt },
     rider: { name: incident.rider.name, phone: incident.rider.phone },
   };
-  if (!isRider) return base;
+  if (!isRider) {
+    const first = await Notification.findOne({
+      where: { incidentId: id, acknowledgedAt: { [Op.ne]: null } },
+      attributes: ['recipientUserId', 'acknowledgedAt'],
+    });
+    return {
+      ...base, notificationId: received.id, readAt: received.readAt,
+      acknowledgedAt: first?.acknowledgedAt || null, acknowledgedByMe: first?.recipientUserId === userId,
+    };
+  }
 
   const [events, notifications, reading] = await Promise.all([
     IncidentEvent.findAll({ where: { incidentId: id }, order: [['createdAt', 'ASC'], ['id', 'ASC']] }),
@@ -235,6 +282,9 @@ async function getDetailFor(userId, id) {
       relationship: n.contact ? n.contact.relationship : null,
       priority: n.contact ? n.contact.priority : null,
       status: n.status,
+      registered: n.recipientUserId != null,
+      readAt: n.readAt,
+      acknowledgedAt: n.acknowledgedAt,
       error: n.error,
     })),
     sensors: reading
@@ -250,5 +300,6 @@ async function getDetailFor(userId, id) {
 }
 
 module.exports = {
+  acknowledge,
   escalate, cancelByRider, escalateByRider, resolveByRider, startManualSos, getDetailFor, toJson, responseWindowSeconds,
 };
