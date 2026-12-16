@@ -4,8 +4,7 @@ const { Device, Ride, Incident } = require('../models');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 
-// A helmet counts as online if the backend heard from it this recently
-const ONLINE_MS = 10 * 60 * 1000;
+const helmetOnline = require('../utils/helmetOnline');
 
 // A ride still "active" after this long was abandoned (see rideController); it must not block anything
 const ABANDONED_AFTER_MS = 12 * 60 * 60 * 1000;
@@ -19,7 +18,7 @@ const toJson = (d) => ({
   batteryPercent: d.batteryPercent,
   lastSeenAt: d.lastSeenAt,
   pairedAt: d.pairedAt,
-  online: !!(d.lastSeenAt && Date.now() - new Date(d.lastSeenAt).getTime() < ONLINE_MS),
+  online: helmetOnline(d.lastSeenAt),
 });
 
 const pairSchema = z.object({

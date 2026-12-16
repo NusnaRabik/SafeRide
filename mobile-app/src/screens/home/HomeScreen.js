@@ -10,14 +10,16 @@ import useHelmet from '../../hooks/useHelmet';
 import useContacts from '../../hooks/useContacts';
 import HomeHeader from '../../components/home/HomeHeader';
 import HelmetStatusCard from '../../components/home/HelmetStatusCard';
+import ManageHelmetModal from '../../components/helmet/ManageHelmetModal';
 import ReadinessCard from '../../components/home/ReadinessCard';
 import SosCard from '../../components/home/SosCard';
 import { sendSos } from '../../services/api/incidentsApi';
 
 export default function HomeScreen({ navigation }) {
   const user = useCurrentUser();
-  const helmet = useHelmet();
-  const { contacts, reload } = useContacts();
+  const helmet = useHelmet(5000);
+  const [manageOpen, setManageOpen] = React.useState(false);
+  const { contacts, loading, error, reload } = useContacts();
   useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
   // Pair Helmet → Pre-Ride Check (pair, verify internet + contact, then start the ride)
@@ -53,8 +55,8 @@ export default function HomeScreen({ navigation }) {
       key: 'helmet',
       icon: 'bluetooth',
       title: 'Helmet connected',
-      subtitle: 'Bluetooth connection',
-      done: helmet.connected,
+      subtitle: 'Helmet activity',
+      done: helmet.online,
       onPress: handlePairHelmet,
     },
     {
@@ -70,7 +72,13 @@ export default function HomeScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <HomeHeader onProfilePress={() => navigation?.navigate('Profile')} />
+      <HomeHeader
+        contactCount={contacts.length}
+        contactsLoading={loading}
+        contactsError={error}
+        onContactsPress={() => navigation.navigate('EmergencyContacts')}
+        onProfilePress={() => navigation?.navigate('Profile')}
+      />
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.greeting}>
@@ -101,10 +109,14 @@ export default function HomeScreen({ navigation }) {
         </Pressable>
 
         <HelmetStatusCard
-          connected={helmet.connected}
+          connected={helmet.online}
+          paired={helmet.paired}
           batteryPercent={helmet.batteryPercent}
-          onPress={handlePairHelmet}
+          onPress={helmet.paired ? () => setManageOpen(true) : handlePairHelmet}
         />
+        {manageOpen && helmet.paired && (
+          <ManageHelmetModal helmet={helmet} onClose={() => setManageOpen(false)} />
+        )}
         <ReadinessCard items={checklist} />
         <SosCard onPress={handleSos} />
       </ScrollView>

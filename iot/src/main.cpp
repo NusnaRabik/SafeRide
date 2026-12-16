@@ -144,6 +144,14 @@ void loop() {
   connectFirebase();
   const bool ready = firebaseStarted && Firebase.ready() && WiFi.status() == WL_CONNECTED;
   publishEmergency(!leftTouched && !rightTouched && vibrationDetected, ready);
+  // Keep presence separate from the emergency packet and prioritize pending alerts.
+  static uint32_t lastHeartbeat = millis() - 10000UL;
+  if (ready && !initialPending && millis() - lastHeartbeat >= 10000UL) {
+    lastHeartbeat = millis();
+    if (!Firebase.setTimestampAsync(fbdo, "/SafeRide/Heartbeat")) {
+      Serial.printf("Heartbeat failed: %s\n", fbdo.errorReason().c_str());
+    }
+  }
   static uint32_t lastLog;
   if (millis() - lastLog >= 5000UL) {
     lastLog = millis();

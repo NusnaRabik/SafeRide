@@ -1,35 +1,45 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import * as api from '../services/api/devicesApi';
 
 // The rider's helmet, from the backend.
 //   paired        - a helmet is linked to this account
-//   connected     - same as paired for now (the Home card reads this). A live Bluetooth
-//                   connection and battery level need the helmet to report in.
+//   connected     - legacy pairing flag for existing ride checks
 //   online        - the backend has heard from the helmet in the last few minutes
 // It refreshes every time the screen comes back into view.
-export default function useHelmet() {
+export default function useHelmet(refreshMs = 0) {
+  const request = useRef(0);
   const [device, setDevice] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    const id = ++request.current;
     try {
-      setDevice(await api.fetchHelmet());
+      const latest = await api.fetchHelmet();
+      if (id === request.current) setDevice(latest);
     } catch {
-      // offline: keep showing what we had
+      // Preserve the pairing so Manage Helmet remains available.
+      if (refreshMs && id === request.current) {
+        setDevice(previous => previous && { ...previous, online: false });
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [refreshMs]);
 
   useFocusEffect(
     useCallback(() => {
       load();
-    }, [load])
+      if (refreshMs) {
+        const timer = setInterval(load, refreshMs);
+        return () => clearInterval(timer);
+      }
+    }, [load, refreshMs])
   );
 
   const pair = useCallback(async (data) => {
     const paired = await api.pairHelmet(data);
+    request.current++;
     setDevice(paired);
     return paired;
   }, []);
@@ -37,6 +47,7 @@ export default function useHelmet() {
   const unpair = useCallback(async () => {
     if (!device) return;
     await api.unpairHelmet(device.id);
+    request.current++;
     setDevice(null);
   }, [device]);
 

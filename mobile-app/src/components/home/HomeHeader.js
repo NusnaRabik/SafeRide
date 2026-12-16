@@ -6,7 +6,15 @@ import { APP_NAME } from '../../constants/app';
 import AppIcon from '../auth/AppIcon';
 import StatusPill from '../common/StatusPill';
 
-export default function HomeHeader({ online = true, onProfilePress }) {
+function contactBadge(count, loading, error) {
+  if (loading) return { label: 'Checking', tone: 'warning' };
+  if (error) return { label: 'Unavailable', tone: 'neutral' };
+  if (!count) return { label: 'Add Contacts', tone: 'danger' };
+  return { label: count === 1 ? '1 Contact' : `${count} Contacts`, tone: 'success', pulse: true };
+}
+
+export default function HomeHeader({ contactCount, contactsLoading, contactsError, onContactsPress, onProfilePress }) {
+  const badge = contactBadge(contactCount, contactsLoading, contactsError);
   return (
     <View style={styles.header}>
       <View style={styles.left}>
@@ -18,8 +26,9 @@ export default function HomeHeader({ online = true, onProfilePress }) {
       </View>
 
       <View style={styles.right}>
-        {/* TODO: drive `online` from the network / server connection (e.g. @react-native-community/netinfo) */}
-        <StatusPill label={online ? 'Connected' : 'Offline'} tone={online ? 'success' : 'neutral'} pulse={online} />
+        <TouchableOpacity onPress={onContactsPress} accessibilityRole="button" accessibilityLabel={`Emergency contacts, ${badge.label}`}>
+          <StatusPill {...badge} />
+        </TouchableOpacity>
         <TouchableOpacity style={styles.avatar} onPress={onProfilePress} accessibilityLabel="Profile">
           <MaterialIcons name="person" size={18} color={colors.onPrimary} />
         </TouchableOpacity>

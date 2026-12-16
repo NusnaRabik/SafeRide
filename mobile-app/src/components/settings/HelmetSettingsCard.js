@@ -9,6 +9,10 @@ import { timeAgo } from '../../utils/timeAgo';
 // Settings > Helmet: shows the paired helmet and lets the rider unpair it (or pair one).
 export default function HelmetSettingsCard() {
   const helmet = useHelmet();
+  return <HelmetControls helmet={helmet} />;
+}
+
+export function HelmetControls({ helmet, children, onUnpaired }) {
   const [pairOpen, setPairOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -27,6 +31,7 @@ export default function HelmetSettingsCard() {
             setBusy(true);
             try {
               await helmet.unpair();
+              onUnpaired?.();
             } catch (e) {
               Alert.alert("Couldn't unpair", (e && e.message) || 'Check your connection and try again.');
             } finally {
@@ -55,7 +60,7 @@ export default function HelmetSettingsCard() {
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.title} numberOfLines={1}>
-            {helmet.paired ? `Helmet ${helmet.deviceUid}` : 'No helmet paired'}
+            {children ? helmet.device.name || 'SafeRide Helmet' : helmet.paired ? `Helmet ${helmet.deviceUid}` : 'No helmet paired'}
           </Text>
           <Text style={styles.sub}>
             {helmet.paired
@@ -67,6 +72,7 @@ export default function HelmetSettingsCard() {
         </View>
       </View>
 
+      {children}
       {helmet.paired ? (
         <Pressable
           style={({ pressed }) => [styles.btn, styles.unpair, (pressed || busy) && { opacity: 0.7 }]}

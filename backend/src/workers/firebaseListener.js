@@ -1,7 +1,9 @@
 const { getFirebase } = require('../config/firebase');
 const { getDatabase } = require('firebase-admin/database');
 const { ingestReading } = require('../services/readingService');
-const { DeviceReading } = require('../models');
+const { DeviceReading, Device } = require('../models');
+const { Op } = require('sequelize');
+const helmetOnline = require('../utils/helmetOnline');
 
 async function consume(deviceUid, data, initial = false) {
   if (!data || typeof data !== 'object') return;
@@ -26,6 +28,15 @@ function start() {
   const db = getDatabase(getFirebase().getApp());
   const path = process.env.FIREBASE_ACCIDENT_PATH || 'SafeRide/AccidentAlert';
   const deviceUid = process.env.DEFAULT_DEVICE_UID || 'SR-0001';
+  // Same single helmet as AccidentAlert. Never replay a saved timestamp as a fresh ping.
+  db.ref('SafeRide/Heartbeat').on('value', snap => {
+    const timestamp = snap.val();
+    if (!Number.isSafeInteger(timestamp) || !helmetOnline(timestamp)) return;
+    const lastSeenAt = new Date(timestamp);
+    Device.update({ lastSeenAt }, {
+      where: { deviceUid, [Op.or]: [{ lastSeenAt: null }, { lastSeenAt: { [Op.lt]: lastSeenAt } }] },
+    }).catch(e => console.error('[firebase] heartbeat failed', e.message));
+  }, e => console.error('[firebase] heartbeat subscription failed', e.message));
   let first = true;
   let queue = Promise.resolve();
   let legacyTimer;
