@@ -74,6 +74,7 @@ export default function HomeScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <HomeHeader
+        userId={user.id}
         contactCount={contacts.length}
         contactsLoading={loading}
         contactsError={error}

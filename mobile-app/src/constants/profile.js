@@ -70,7 +70,7 @@ export const EDIT_PROFILE_FIELDS = {
     keyboardType: 'email-address',
     autoCapitalize: 'none',
     autoComplete: 'email',
-    required: true,
+    required: false,
     validate: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
     errorMessage: 'Enter a valid email address',
   },
