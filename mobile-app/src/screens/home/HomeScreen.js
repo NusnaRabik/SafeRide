@@ -10,6 +10,7 @@ import useHelmet from '../../hooks/useHelmet';
 import useContacts from '../../hooks/useContacts';
 import HomeHeader from '../../components/home/HomeHeader';
 import HelmetStatusCard from '../../components/home/HelmetStatusCard';
+import ManageHelmetModal from '../../components/helmet/ManageHelmetModal';
 import ReadinessCard from '../../components/home/ReadinessCard';
 import SosCard from '../../components/home/SosCard';
 import { sendSos } from '../../services/api/incidentsApi';
@@ -17,6 +18,7 @@ import { sendSos } from '../../services/api/incidentsApi';
 export default function HomeScreen({ navigation }) {
   const user = useCurrentUser();
   const helmet = useHelmet();
+  const [manageOpen, setManageOpen] = React.useState(false);
   const { contacts, loading, error, reload } = useContacts();
   useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
@@ -109,8 +111,11 @@ export default function HomeScreen({ navigation }) {
         <HelmetStatusCard
           connected={helmet.connected}
           batteryPercent={helmet.batteryPercent}
-          onPress={handlePairHelmet}
+          onPress={helmet.paired ? () => setManageOpen(true) : handlePairHelmet}
         />
+        {manageOpen && helmet.paired && (
+          <ManageHelmetModal helmet={helmet} onClose={() => setManageOpen(false)} />
+        )}
         <ReadinessCard items={checklist} />
         <SosCard onPress={handleSos} />
       </ScrollView>
