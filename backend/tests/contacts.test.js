@@ -65,6 +65,12 @@ describe('emergency contacts', () => {
     expect(res.body.contacts.map((c) => c.name)).toEqual(['Mom', 'Friend']);
   });
 
+  it('rejects an extra digit after the Sri Lankan number on add and edit', async () => {
+    const data = { name: 'Too Long', phone: '+947199988770' };
+    expect((await call('post', '/api/contacts', rider.auth, data)).status).toBe(400);
+    expect((await call('put', '/api/contacts/' + momId, rider.auth, data)).status).toBe(400);
+  });
+
   it('rejects duplicates in any phone format, your own number, and junk numbers', async () => {
     const dup = await call('post', '/api/contacts', rider.auth, { name: 'Mom Again', phone: '+94 71 999 8877' });
     expect(dup.status).toBe(409);
