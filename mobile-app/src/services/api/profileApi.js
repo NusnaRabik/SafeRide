@@ -1,5 +1,6 @@
 import { api } from './apiClient';
 import { clearToken } from './tokenStorage';
+import { unregisterPush } from './contactPush';
 
 // The profile screens expect:
 //   { id, name, email, phone: '77 123 4567', initials, verified, connected, accountType }
@@ -50,6 +51,7 @@ export async function updateProfile({ fullName, email, phone }) {
 
 // JWTs are stateless, so signing out = forgetting the token on this phone
 export async function logout() {
+  await unregisterPush();
   await clearToken();
   return { ok: true };
 }
