@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, radius } from '../../constants/theme';
+import { fonts, radius, createThemedStyles, useAppTheme } from '../../constants/theme';
 
 // Labeled input for the auth screens.
 // - labelIcon: small icon before the label
 // - rightLabel: optional element shown on the right of the label row (e.g. "Forgot Password?")
 // - secureTextEntry: adds a show/hide eye button
 export default function AuthInput({ label, labelIcon, rightLabel, secureTextEntry, style, ...inputProps }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(!!secureTextEntry);
 
@@ -51,7 +53,7 @@ export default function AuthInput({ label, labelIcon, rightLabel, secureTextEntr
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   labelLeft: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   label: { fontFamily: fonts.manropeBold, fontSize: 14, letterSpacing: 0.7, color: colors.onSurface },
@@ -69,4 +71,4 @@ const styles = StyleSheet.create({
   },
   inputFocused: { backgroundColor: colors.surfaceLowest, borderColor: colors.primaryContainer },
   eye: { position: 'absolute', right: 12, width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-});
+}));

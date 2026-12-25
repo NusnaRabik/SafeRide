@@ -5,19 +5,21 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 
-import { colors, fonts } from '../constants/theme';
+import { fonts, createThemedStyles, useAppTheme } from '../constants/theme';
+import PreRideCheckScreen from '../screens/ride/PreRideCheckScreen';
 import HomeScreen from '../screens/home/HomeScreen';
 import AccidentHistoryScreen from '../screens/incidents/AccidentHistoryScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
+import { registerPush } from '../services/api/contactPush';
 
 const Tab = createBottomTabNavigator();
 
-// TODO: show the red dot only when there are unread alerts
+// TODO: Show the red dot only when there are unread alerts.
 const HAS_UNREAD_ALERTS = true;
 
 const TABS = [
   { name: 'Home', label: 'Home', icon: 'home', component: HomeScreen },
-  { name: 'Ride', label: 'Ride', icon: 'speed' },
+  { name: 'Ride', label: 'Ride', icon: 'speed', component: PreRideCheckScreen },
   {
     name: 'Alerts',
     label: 'Alerts',
@@ -28,8 +30,11 @@ const TABS = [
   { name: 'Profile', label: 'Profile', icon: 'person', component: ProfileScreen },
 ];
 
-export default function MainTabs({ navigation }) {
+export default function MainTabs() {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
+  React.useEffect(() => { void registerPush(); }, []);
 
   return (
     <Tab.Navigator
@@ -41,7 +46,7 @@ export default function MainTabs({ navigation }) {
           height: 64 + insets.bottom,
           paddingBottom: insets.bottom,
           paddingTop: 6,
-          backgroundColor: 'rgba(249,249,255,0.96)',
+          backgroundColor: colors.tabBar,
           borderTopWidth: 0,
           elevation: 8,
           shadowColor: '#000',
@@ -55,17 +60,7 @@ export default function MainTabs({ navigation }) {
         <Tab.Screen
           key={t.name}
           name={t.name}
-          component={t.component || HomeScreen}
-          listeners={
-            t.name === 'Ride'
-              ? {
-                  tabPress: (e) => {
-                    e.preventDefault();
-                    navigation.navigate('PreRideCheck');
-                  },
-                }
-              : undefined
-          }
+          component={t.component}
           options={{
             tabBarLabel: ({ focused, color }) => (
               <Text
@@ -95,7 +90,7 @@ export default function MainTabs({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   label: {
     fontSize: 12,
     letterSpacing: 0.5,
@@ -108,8 +103,8 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.error,
+    backgroundColor: colors.alertAction,
     borderWidth: 2,
     borderColor: colors.background,
   },
-});
+}));

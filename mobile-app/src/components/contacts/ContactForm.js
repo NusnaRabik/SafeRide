@@ -1,12 +1,14 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
-import { PRIORITY_OPTIONS } from '../../constants/priorities';
+import { fonts, spacing, radius, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 import FormInput from '../common/FormInput';
+import { contactDigits, DEFAULT_PHONE_PREFIX } from '../../utils/phone';
 import AppButton from '../common/AppButton';
 
 export default function ContactForm({ form, onChange, isEditing, onCancel, onSave }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       <View style={styles.header}>
@@ -31,27 +33,16 @@ export default function ContactForm({ form, onChange, isEditing, onCancel, onSav
       <FormInput
         label="Phone Number"
         icon="call"
-        placeholder="+94 7X XXX XXXX"
+        prefix={DEFAULT_PHONE_PREFIX.trim()}
+        accessibilityLabel="Phone number, country code plus 94"
+        placeholder="7X XXX XXXX"
         keyboardType="phone-pad"
-        value={form.phone}
-        onChangeText={(t) => onChange({ phone: t })}
+        value={contactDigits(form.phone) ?? ''}
+        onChangeText={(text) => {
+          const digits = contactDigits(text);
+          if (digits !== null) onChange({ phone: DEFAULT_PHONE_PREFIX + digits });
+        }}
       />
-
-      <Text style={styles.label}>Alert Priority</Text>
-      <View style={styles.segment}>
-        {PRIORITY_OPTIONS.map((opt) => {
-          const active = form.priority === opt.key;
-          return (
-            <TouchableOpacity
-              key={opt.key}
-              style={[styles.segmentItem, active && styles.segmentActive]}
-              onPress={() => onChange({ priority: opt.key })}
-            >
-              <Text style={[styles.segmentText, active && { color: colors.onPrimary }]}>{opt.label}</Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
 
       <View style={styles.actions}>
         <AppButton label="Cancel" variant="tonal" onPress={onCancel} style={{ flex: 1 }} />
@@ -61,7 +52,7 @@ export default function ContactForm({ form, onChange, isEditing, onCancel, onSav
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   card: {
     backgroundColor: colors.surfaceLowest, borderRadius: radius.xl, padding: spacing.lg,
     gap: 6, marginTop: 4, ...shadow, elevation: 4,
@@ -74,13 +65,5 @@ const styles = StyleSheet.create({
   },
   title: { fontFamily: fonts.manropeSemi, fontSize: 18, color: colors.primary, flexShrink: 1 },
   closeBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  label: { fontFamily: fonts.manropeSemi, fontSize: 12, color: colors.onSurfaceVariant, marginTop: 8, marginBottom: 4 },
-  segment: { flexDirection: 'row', gap: 8 },
-  segmentItem: {
-    flex: 1, height: 48, borderRadius: radius.lg, backgroundColor: colors.surfaceContainer,
-    alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6,
-  },
-  segmentActive: { backgroundColor: colors.primary },
-  segmentText: { fontFamily: fonts.manropeSemi, fontSize: 12, color: colors.onPrimaryFixedVariant, textAlign: 'center' },
   actions: { flexDirection: 'row', gap: 8, marginTop: 16 },
-});
+}));

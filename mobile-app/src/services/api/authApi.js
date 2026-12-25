@@ -1,17 +1,37 @@
-// Temporary in-memory "API". Replace with a real HTTPS call to the backend:
-//   POST /auth/login  { identifier, password }  ->  { token, user }
-const delay = (v) => new Promise((r) => setTimeout(() => r(v), 600));
+import { api } from './apiClient';
+import { getToken, setToken, clearToken } from './tokenStorage';
 
-export const login = async ({ identifier, password }) => {
-  // Fake rule for testing: any password with 6+ characters works
-  if (password.length < 6) {
-    await delay();
-    throw new Error('Incorrect email/phone or password.');
+// Same function names and arguments the useLogin / useRegister hooks already use.
+
+// identifier = email OR mobile number
+export async function login({ identifier, password }) {
+  const { token, user } = await api.post('/auth/login', { identifier, password }, { auth: false });
+  await setToken(token);
+  return user;
+}
+
+export async function register({ fullName, identifier, password }) {
+  const { token, user } = await api.post(
+    '/auth/register',
+    { name: fullName, identifier, password },
+    { auth: false }
+  );
+  await setToken(token);
+  return user;
+}
+
+// Call this from profileApi.logout() so signing out forgets the token
+export async function logout() {
+  await clearToken();
+}
+
+// Only open Home after the server confirms the saved session.
+export async function restoreSession() {
+  try {
+    if (!(await getToken())) return false;
+    await api.get('/auth/me');
+    return true;
+  } catch {
+    return false;
   }
-  return delay({ token: 'mock-token', user: { name: 'Rider', identifier } });
-};
-
-// Later: POST /auth/register  { fullName, identifier, password }  ->  { user }
-export const register = async ({ fullName, identifier }) => {
-  return delay({ user: { name: fullName, identifier } });
-};
+}

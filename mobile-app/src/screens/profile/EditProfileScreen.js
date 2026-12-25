@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  Alert,
+  Image,
   View,
   Text,
   ScrollView,
@@ -9,15 +11,23 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
-import { theme } from '../../constants/theme';
+import { createThemedStyles, useAppTheme } from '../../constants/theme';
 import { EDIT_PROFILE_FIELDS, RIDER_ID } from '../../constants/profile';
 import { useProfile } from '../../hooks/useProfile';
+import { useProfilePhoto } from '../../hooks/useProfilePhoto';
+import { launchImageLibraryAsync } from 'expo-image-picker';
 import FormField from '../../components/profile/FormField';
 import PhoneInput from '../../components/profile/PhoneInput';
 import Toast from '../../components/common/Toast';
 
 export default function EditProfileScreen({ navigation }) {
+  const theme = useAppTheme();
+  const styles = useStyles();
   const { user, loading, saveProfile, saving } = useProfile();
+  const { photoUri, savePhoto } = useProfilePhoto(user?.id);
+  const [selectedPhoto, setSelectedPhoto] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const preview = selectedPhoto || photoUri;
 
   const [values, setValues] = useState({ fullName: '', email: '', phone: '' });
   const [errors, setErrors] = useState({});
@@ -56,17 +66,48 @@ export default function EditProfileScreen({ navigation }) {
 
   const handleSave = useCallback(async () => {
     if (!validateAll()) return;
-    const ok = await saveProfile({
-      fullName: values.fullName.trim(),
-      email: values.email.trim(),
-      phone: values.phone.trim(),
-    });
-    if (ok) setToastVisible(true);
-  }, [validateAll, saveProfile, values]);
+    setBusy(true);
+    setToastVisible(false);
+    try {
+      const ok = await saveProfile({
+        fullName: values.fullName.trim(),
+        email: values.email.trim(),
+        phone: values.phone.trim(),
+      });
+      if (!ok) return;
+      if (selectedPhoto) {
+        try {
+          await savePhoto(selectedPhoto);
+          setSelectedPhoto(null);
+        } catch {
+          Alert.alert('Profile details saved', 'Could not save the photo on this device. Please try again.');
+          return;
+        }
+      }
+      setToastVisible(true);
+    } catch {
+      Alert.alert('Could not save profile', 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }, [validateAll, saveProfile, values, selectedPhoto, savePhoto]);
 
-  const handleAvatarPress = useCallback(() => {
-    // TODO: expo-image-picker -> pick -> upload -> refresh user.
-    setToastVisible(true);
+  const handleAvatarPress = useCallback(async () => {
+    setToastVisible(false);
+    setBusy(true);
+    try {
+      const result = await launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (!result.canceled) setSelectedPhoto(result.assets[0].uri);
+    } catch {
+      Alert.alert('Could not open photos', 'Check photo access in Settings and try again.');
+    } finally {
+      setBusy(false);
+    }
   }, []);
 
   const handleCancel = useCallback(() => {
@@ -125,10 +166,16 @@ export default function EditProfileScreen({ navigation }) {
             <View style={styles.avatarBlock}>
               <Pressable
                 onPress={handleAvatarPress}
+                disabled={busy || !user?.id}
+                accessibilityLabel="Change profile photo"
                 style={({ pressed }) => [styles.avatarWrap, pressed && styles.pressed]}
               >
                 <View style={styles.avatar}>
-                  <Text style={styles.avatarInitials}>{initials}</Text>
+                  {preview ? (
+                    <Image source={{ uri: preview }} style={styles.avatar} />
+                  ) : (
+                    <Text style={styles.avatarInitials}>{initials}</Text>
+                  )}
                 </View>
                 <View style={styles.avatarEditBtn}>
                   <MaterialIcons name="photo-camera" size={18} color={theme.colors.primary} />
@@ -193,7 +240,7 @@ export default function EditProfileScreen({ navigation }) {
             <View style={styles.actions}>
               <Pressable
                 onPress={handleSave}
-                disabled={saving}
+                disabled={saving || busy}
                 style={({ pressed }) => [
                   styles.saveBtn,
                   pressed && styles.saveBtnPressed,
@@ -224,7 +271,7 @@ export default function EditProfileScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(theme => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.colors.surface },
   header: {
     height: 64,
@@ -256,7 +303,7 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.action,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -318,7 +365,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 8,
-    backgroundColor: 'rgba(134, 249, 188, 0.4)',
+    backgroundColor: theme.colors.successTint,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
@@ -333,7 +380,7 @@ const styles = StyleSheet.create({
   saveBtn: {
     height: 56,
     borderRadius: 12,
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.action,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -350,4 +397,4 @@ const styles = StyleSheet.create({
   cancelText: { ...theme.typography.labelLg, color: theme.colors.outline },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.7 },
-});
+}));

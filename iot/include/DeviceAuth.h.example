@@ -1,0 +1,5 @@
+#pragma once
+// Copy to DeviceAuth.h locally. Use a dedicated, restricted Firebase Auth
+// email/password account for this ESP32, never a Firebase Admin private key.
+#define HELMET_EMAIL "replace-with-device-email"
+#define HELMET_PASSWORD "replace-with-device-password"

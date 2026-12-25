@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
+import { fonts, spacing, radius, shadow, createThemedStyles } from '../../constants/theme';
 import useLogin from '../../hooks/useLogin';
 
 import AuthHeader from '../../components/auth/AuthHeader';
@@ -10,6 +10,7 @@ import AuthInput from '../../components/auth/AuthInput';
 import AppButton from '../../components/common/AppButton';
 
 export default function LoginScreen({ navigation }) {
+  const styles = useStyles();
   const { login, loading, error } = useLogin();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -90,7 +91,7 @@ export default function LoginScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { flexGrow: 1 },
   inner: { width: '100%', maxWidth: 448, alignSelf: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.lg },
@@ -113,4 +114,4 @@ const styles = StyleSheet.create({
   },
   footerText: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.onSurfaceVariant },
   createLink: { fontFamily: fonts.manropeSemi, fontSize: 20, lineHeight: 28, color: colors.primaryContainer },
-});
+}));

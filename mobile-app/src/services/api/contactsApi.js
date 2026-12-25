@@ -1,28 +1,44 @@
-// Temporary in-memory "API". Replace each function body with a real HTTPS call
-// (axios/fetch) to the backend later; the hook and screens will not need to change.
-import { PRIORITY } from '../../constants/priorities';
+import { api } from './apiClient';
 
-let db = [
-  { id: '1', name: 'Mom', phone: '+94 77 123 4567', priority: PRIORITY.PRIMARY },
-  { id: '2', name: 'Brother', phone: '+94 71 987 6543', priority: PRIORITY.SECONDARY },
-];
+// All translation happens here, so the screens do not change.
 
-const delay = (v) => new Promise((r) => setTimeout(() => r(v), 150));
-
-export const fetchContacts = () => delay([...db]);
-
-export const createContact = (data) => {
-  const contact = { id: Date.now().toString(), ...data };
-  db = [...db, contact];
-  return delay(contact);
+const formatPhone = (p) => {
+  const m = /^\+94(\d{2})(\d{3})(\d{4})$/.exec(p || '');
+  return m ? `+94 ${m[1]} ${m[2]} ${m[3]}` : p;
 };
 
-export const updateContact = (id, data) => {
-  db = db.map((c) => (c.id === id ? { ...c, ...data } : c));
-  return delay(db.find((c) => c.id === id));
+const toApp = (c) => ({
+  id: String(c.id),
+  name: c.name,
+  phone: formatPhone(c.phone),
+  relationship: c.relationship || undefined,
+  hasApp: c.hasApp, // false = this person has no SafeRide account yet and cannot receive alerts
+});
+
+const toBody = (data) => {
+  const body = {};
+  if (data.name !== undefined) body.name = data.name;
+  if (data.phone !== undefined) body.phone = data.phone;
+  if (data.relationship !== undefined) body.relationship = data.relationship || null;
+  return body;
 };
 
-export const removeContact = (id) => {
-  db = db.filter((c) => c.id !== id);
-  return delay(true);
-};
+export async function fetchContacts() {
+  const { contacts } = await api.get('/contacts');
+  return contacts.map(toApp);
+}
+
+export async function createContact(data) {
+  const { contact } = await api.post('/contacts', toBody(data));
+  return toApp(contact);
+}
+
+export async function updateContact(id, data) {
+  const { contact } = await api.put(`/contacts/${id}`, toBody(data));
+  return toApp(contact);
+}
+
+export async function removeContact(id) {
+  await api.delete(`/contacts/${id}`);
+  return true;
+}

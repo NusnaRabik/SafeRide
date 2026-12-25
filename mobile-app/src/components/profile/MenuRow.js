@@ -1,12 +1,14 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { theme } from '../../constants/theme';
+import { createThemedStyles, useAppTheme } from '../../constants/theme';
 
 export default function MenuRow({ item, isLast, onPress }) {
+  const theme = useAppTheme();
+  const styles = useStyles();
   const danger = item.variant === 'danger';
   const iconColor = danger ? theme.colors.error : theme.colors.primary;
-  const iconBg = danger ? 'rgba(255, 218, 214, 0.4)' : theme.colors.surfaceContainerLow;
+  const iconBg = danger ? theme.colors.errorTint : theme.colors.surfaceContainerLow;
 
   return (
     <>
@@ -32,7 +34,7 @@ export default function MenuRow({ item, isLast, onPress }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(theme => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 16 },
   pressed: { backgroundColor: theme.colors.surfaceContainerLow },
   iconBox: {
@@ -47,4 +49,4 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surfaceContainerHigh,
     marginHorizontal: 16,
   },
-});
+}));

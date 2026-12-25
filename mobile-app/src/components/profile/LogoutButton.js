@@ -1,9 +1,11 @@
 import React from 'react';
 import { Pressable, Text, StyleSheet, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { theme } from '../../constants/theme';
+import { createThemedStyles, useAppTheme } from '../../constants/theme';
 
 export default function LogoutButton({ onPress }) {
+  const theme = useAppTheme();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -17,7 +19,7 @@ export default function LogoutButton({ onPress }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(theme => StyleSheet.create({
   btn: {
     width: '100%',
     height: 56,
@@ -29,4 +31,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   inner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   label: { ...theme.typography.labelLg, color: theme.colors.error },
-});
+}));

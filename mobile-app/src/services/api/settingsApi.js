@@ -1,15 +1,18 @@
-// Temporary in-memory "API". Later: save these preferences to the backend (user profile)
-// so push notifications respect them, and replace the bodies below with real HTTPS calls.
-let settings = {
-  emergencyAlerts: true,
-  rideNotifications: true,
-};
+import { api } from './apiClient';
 
-const delay = (v) => new Promise((r) => setTimeout(() => r(v), 100));
+const DEFAULTS = { emergencyAlerts: true, rideNotifications: true };
 
-export const fetchSettings = () => delay({ ...settings });
+export async function fetchSettings() {
+  try {
+    const { settings } = await api.get('/settings');
+    return settings;
+  } catch {
+    return { ...DEFAULTS }; // show the defaults if the server is unreachable
+  }
+}
 
-export const saveSetting = (key, value) => {
-  settings = { ...settings, [key]: value };
-  return delay({ ...settings });
-};
+// Throws on failure so useSettings can undo the switch
+export async function saveSetting(key, value) {
+  const { settings } = await api.put('/settings', { [key]: value });
+  return settings;
+}

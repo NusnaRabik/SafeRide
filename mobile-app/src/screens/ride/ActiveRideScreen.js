@@ -6,19 +6,20 @@ import {
   Pressable,
   Animated,
   Alert,
+  ActivityIndicator,
   ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 
-import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
+import { fonts, spacing, radius, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 import { APP_NAME } from '../../constants/app';
-import { USE_NATIVE_DRIVER } from '../../constants/animation';
 import AppIcon from '../../components/auth/AppIcon';
 import StatusPill from '../../components/common/StatusPill';
 import ConfirmModal from '../../components/common/ConfirmModal';
+import useRideSession from '../../hooks/useRideSession';
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
+// --- Helpers ---------------------------------------------------------------
 
 function padTwo(n) {
   return String(n).padStart(2, '0');
@@ -32,14 +33,11 @@ function formatElapsed(seconds) {
   return `${padTwo(m)}:${padTwo(s)}`;
 }
 
-// Mock distance: ~0.4 km per minute — replace with real GPS later
-function mockDistanceKm(seconds) {
-  return ((seconds / 60) * 0.4).toFixed(1);
-}
-
-// ─── MetricCell (inline, reusable telemetry tile) ───────────────────────────
+// --- MetricCell (inline, reusable telemetry tile) ---------------------------
 
 function MetricCell({ icon, label, value, unit, sublabel }) {
+  const { colors } = useAppTheme();
+  const cellStyles = useCellStyles();
   return (
     <View style={cellStyles.cell}>
       <View style={cellStyles.labelRow}>
@@ -55,7 +53,7 @@ function MetricCell({ icon, label, value, unit, sublabel }) {
   );
 }
 
-const cellStyles = StyleSheet.create({
+const useCellStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   cell: {
     flex: 1,
     backgroundColor: colors.surfaceLowest,
@@ -88,13 +86,15 @@ const cellStyles = StyleSheet.create({
     marginBottom: 2,
   },
   sub: { fontFamily: fonts.body, fontSize: 13, color: colors.onSurfaceVariant, marginTop: 1 },
-});
+}));
 
-// ─── SOS Hold Button ─────────────────────────────────────────────────────────
+// --- SOS Hold Button --------------------------------------------------------
 
 const SOS_HOLD_MS = 3000;
 
-function SosHoldButton({ onHoldComplete }) {
+function SosHoldButton({ onHoldComplete, sending }) {
+  const { colors } = useAppTheme();
+  const sosStyles = useSosStyles();
   const progress = useRef(new Animated.Value(0)).current;
   const holdAnim = useRef(null);
   const [holding, setHolding] = useState(false);
@@ -136,8 +136,9 @@ function SosHoldButton({ onHoldComplete }) {
         style={[sosStyles.btn, holding && sosStyles.btnHolding]}
         onPressIn={startHold}
         onPressOut={cancelHold}
+        disabled={sending}
         accessible
-        accessibilityLabel="Emergency SOS — press and hold for 3 seconds"
+        accessibilityLabel="Emergency SOS \u2014 press and hold for 3 seconds"
         accessibilityRole="button"
       >
         {/* hold-progress fill */}
@@ -146,9 +147,13 @@ function SosHoldButton({ onHoldComplete }) {
           pointerEvents="none"
         />
         <View style={sosStyles.content}>
-          <MaterialIcons name="sos" size={28} color={colors.onError} />
+          {sending ? (
+            <ActivityIndicator color={colors.onError} />
+          ) : (
+            <MaterialIcons name="sos" size={28} color={colors.onError} />
+          )}
           <Text style={sosStyles.label}>
-            {holding ? 'Keep Holding…' : 'SOS — Press & Hold'}
+            {sending ? 'Sending alert\u2026' : holding ? 'Keep Holding\u2026' : 'SOS \u2014 Press & Hold'}
           </Text>
         </View>
       </Pressable>
@@ -157,12 +162,12 @@ function SosHoldButton({ onHoldComplete }) {
   );
 }
 
-const sosStyles = StyleSheet.create({
+const useSosStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   wrap: { gap: 6 },
   btn: {
     minHeight: 64,
     borderRadius: radius.xl,
-    backgroundColor: colors.error,
+    backgroundColor: colors.alertAction,
     overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
@@ -198,52 +203,108 @@ const sosStyles = StyleSheet.create({
     textAlign: 'center',
     letterSpacing: 0.3,
   },
-});
+}));
 
-// ─── Main Screen ─────────────────────────────────────────────────────────────
+// --- Main Screen ------------------------------------------------------------
 
 export default function ActiveRideScreen({ navigation }) {
-  const [seconds, setSeconds] = useState(0);
+  const { colors } = useAppTheme();
+  const styles = useStyles();
+  const session = useRideSession();
   const [endModalVisible, setEndModalVisible] = useState(false);
-  const intervalRef = useRef(null);
+  const [ending, setEnding] = useState(false);
+  const [sendingSos, setSendingSos] = useState(false);
+  const sosBusy = useRef(false);
 
-  // Start the ride timer when the screen mounts
+  const active = session.status === 'active';
+  const elapsed = active ? formatElapsed(session.seconds) : '--:--';
+
+  // Distance comes from the phone's GPS. Show "--" rather than an invented number.
+  // Indoors the GPS is usually too coarse to measure movement, so say so instead of showing 0.
+  const hasDistance = session.distanceKm > 0 || (session.gps === 'on' && !session.weakSignal);
+  const distanceText = hasDistance ? session.distanceKm.toFixed(1) : '--';
+  const distanceSub =
+    session.gps === 'denied'
+      ? 'Location is off'
+      : session.gps === 'unavailable'
+        ? 'GPS unavailable'
+        : session.weakSignal
+          ? 'Weak GPS signal \u2014 go outdoors'
+          : 'Distance travelled';
+
+  const leaveToHome = useCallback(() => {
+    navigation?.reset({ index: 0, routes: [{ name: 'Main' }] });
+  }, [navigation]);
+
+  // The ride could not be started on the server (no connection, login expired, ...)
   useEffect(() => {
-    intervalRef.current = setInterval(() => {
-      setSeconds((s) => s + 1);
-    }, 1000);
-    return () => clearInterval(intervalRef.current);
-  }, []);
-
-  const elapsed = formatElapsed(seconds);
-  const distanceKm = mockDistanceKm(seconds);
+    if (session.status !== 'error') return;
+    Alert.alert(
+      "Can't start your ride",
+      session.error?.message || 'Check your internet connection and try again.',
+      [
+        { text: 'Go back', style: 'cancel', onPress: leaveToHome },
+        { text: 'Try again', onPress: session.retry },
+      ]
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session.status]);
 
   const handleEndRide = useCallback(() => {
     setEndModalVisible(true);
   }, []);
 
-  const confirmEndRide = useCallback(() => {
-  clearInterval(intervalRef.current);
-  setEndModalVisible(false);
+  const confirmEndRide = async () => {
+    setEndModalVisible(false);
+    setEnding(true);
+    const result = await session.endRide();
+    setEnding(false);
 
-  // Reset navigation history for the completed ride flow
-  navigation?.reset({
-    index: 1,
-    routes: [
-      { name: 'PreRideCheck' },
-      { name: 'RideHistory' },
-    ],
-  });
-}, [navigation]);
+    if (!result.saved) {
+      Alert.alert(
+        "Couldn't save your ride",
+        'Check your internet connection. Your ride is still running.',
+        [
+          { text: 'Leave without saving', style: 'destructive', onPress: leaveToHome },
+          { text: 'Try again', onPress: confirmEndRide },
+        ]
+      );
+      return;
+    }
 
-  const handleSosComplete = useCallback(() => {
-    // Navigate to SOS sent screen (to be built next)
-    navigation?.navigate('EmergencyNotificationSent');
-  }, [navigation]);
+    // Reset navigation history for the completed ride flow
+    navigation?.reset({
+      index: 1,
+      routes: [{ name: 'Main', params: { screen: 'Ride' } }, { name: 'RideHistory' }],
+    });
+  };
+
+  // SOS must never fail silently: if the alert could not be sent, say so loudly.
+  const handleSosComplete = async () => {
+    if (sosBusy.current) return;
+    sosBusy.current = true;
+    setSendingSos(true);
+    try {
+      const incident = await session.sendSos();
+      navigation?.navigate('EmergencyNotificationSent', { incidentId: incident.id, requestFix: true });
+    } catch (e) {
+      Alert.alert(
+        'SOS was NOT sent',
+        `${e?.message || 'No connection.'}\n\nIf you need help now, call emergency services: 119 (police) or 1990 (ambulance).`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Try again', onPress: handleSosComplete },
+        ]
+      );
+    } finally {
+      sosBusy.current = false;
+      setSendingSos(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      {/* ── Header ── */}
+      {/* -- Header -- */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <AppIcon size={28} shadowed={false} />
@@ -253,10 +314,14 @@ export default function ActiveRideScreen({ navigation }) {
           </View>
         </View>
         <View style={styles.headerRight}>
-          <StatusPill label="Ride Active" tone="success" pulse />
+          <StatusPill
+            label={active ? 'Ride Active' : session.status === 'error' ? 'Not started' : 'Starting\u2026'}
+            tone="success"
+            pulse={active}
+          />
           <Pressable
             style={styles.avatar}
-            onPress={() => navigation.navigate('Profile')}
+            onPress={() => navigation.navigate('Main', { screen: 'Profile' })}
             accessibilityLabel="Open profile"
             accessibilityRole="button"
           >
@@ -269,7 +334,7 @@ export default function ActiveRideScreen({ navigation }) {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* ── Status Row: Helmet + Accident Monitoring ── */}
+        {/* -- Status Row: Helmet + Accident Monitoring -- */}
         <View style={styles.statusRow}>
           <View style={styles.statusChip}>
             <MaterialIcons name="sports-motorsports" size={18} color={colors.secondary} />
@@ -281,7 +346,7 @@ export default function ActiveRideScreen({ navigation }) {
           </View>
         </View>
 
-        {/* ── Hero Timer Card ── */}
+        {/* -- Hero Timer Card -- */}
         <View style={styles.heroCard}>
           <View style={styles.heroLabel}>
             <MaterialIcons name="schedule" size={16} color={colors.primary} />
@@ -289,10 +354,12 @@ export default function ActiveRideScreen({ navigation }) {
           </View>
           <Text style={styles.heroTimer}>{elapsed}</Text>
           <Text style={styles.heroSub}>Ride Duration</Text>
-          <Text style={styles.heroHint}>Your ride is in progress.</Text>
+          <Text style={styles.heroHint}>
+            {active ? 'Your ride is in progress.' : session.status === 'error' ? 'Ride not started.' : 'Starting your ride\u2026'}
+          </Text>
         </View>
 
-        {/* ── Metric Cells: Ride Time + Distance ── */}
+        {/* -- Metric Cells: Ride Time + Distance -- */}
         <View style={styles.metricsRow}>
           <MetricCell
             icon="timer"
@@ -303,13 +370,13 @@ export default function ActiveRideScreen({ navigation }) {
           <MetricCell
             icon="route"
             label="Distance"
-            value={distanceKm}
-            unit="km"
-            sublabel="Distance travelled"
+            value={distanceText}
+            unit={hasDistance ? 'km' : undefined}
+            sublabel={distanceSub}
           />
         </View>
 
-        {/* ── Helmet / Safety Monitoring Card ── */}
+        {/* -- Helmet / Safety Monitoring Card -- */}
         <View style={styles.safetyCard}>
           <View style={styles.safetyLeft}>
             <View style={styles.safetyIconBox}>
@@ -328,28 +395,37 @@ export default function ActiveRideScreen({ navigation }) {
           </View>
         </View>
 
-        {/* ── Actions ── */}
+        {/* -- Actions -- */}
         <View style={styles.actions}>
           {/* End Ride */}
           <View style={styles.endRideWrap}>
             <Pressable
-              style={({ pressed }) => [styles.endBtn, pressed && styles.endBtnPressed]}
+              style={({ pressed }) => [
+                styles.endBtn,
+                pressed && styles.endBtnPressed,
+                (!active || ending) && styles.endBtnDisabled,
+              ]}
               onPress={handleEndRide}
+              disabled={!active || ending}
               accessibilityLabel="End ride"
               accessibilityRole="button"
             >
-              <MaterialIcons name="stop-circle" size={22} color={colors.onPrimary} />
-              <Text style={styles.endBtnText}>End Ride</Text>
+              {ending ? (
+                <ActivityIndicator color={colors.onPrimary} />
+              ) : (
+                <MaterialIcons name="stop-circle" size={22} color={colors.onPrimary} />
+              )}
+              <Text style={styles.endBtnText}>{ending ? 'Saving ride\u2026' : 'End Ride'}</Text>
             </Pressable>
             <Text style={styles.endBtnHint}>Tap to confirm ending ride</Text>
           </View>
 
           {/* SOS Hold */}
-          <SosHoldButton onHoldComplete={handleSosComplete} />
+          <SosHoldButton onHoldComplete={handleSosComplete} sending={sendingSos} />
         </View>
       </ScrollView>
 
-      {/* ── End Ride Confirmation Modal ── */}
+      {/* -- End Ride Confirmation Modal -- */}
       <ConfirmModal
         visible={endModalVisible}
         icon="flag"
@@ -367,10 +443,10 @@ export default function ActiveRideScreen({ navigation }) {
   );
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
+// --- Styles -----------------------------------------------------------------
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+const useStyles = createThemedStyles(theme => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.colors.background },
 
   // Header
   header: {
@@ -379,7 +455,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.background,
+    backgroundColor: theme.colors.background,
     ...shadow,
   },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
@@ -387,14 +463,14 @@ const styles = StyleSheet.create({
     fontFamily: fonts.manropeSemi,
     fontSize: 18,
     letterSpacing: -0.2,
-    color: colors.primary,
+    color: theme.colors.primary,
     lineHeight: 22,
   },
   headerSub: {
     fontFamily: fonts.manropeSemi,
     fontSize: 11,
     letterSpacing: 0.5,
-    color: colors.onSurfaceVariant,
+    color: theme.colors.onSurfaceVariant,
     lineHeight: 14,
   },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
@@ -402,7 +478,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: colors.primary,
+    backgroundColor: theme.colors.action,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -425,19 +501,19 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 10,
     borderRadius: radius.xl,
-    backgroundColor: 'rgba(134,249,188,0.4)',
+    backgroundColor: theme.colors.successTint,
   },
   statusChipText: {
     fontFamily: fonts.manropeBold,
     fontSize: 11,
-    color: colors.secondary,
+    color: theme.colors.secondary,
     letterSpacing: 0.3,
     flexShrink: 1,
   },
 
   // Hero timer card
   heroCard: {
-    backgroundColor: colors.surfaceLowest,
+    backgroundColor: theme.colors.surfaceLowest,
     borderRadius: radius.xl,
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.lg,
@@ -452,14 +528,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: radius.full,
-    backgroundColor: colors.surfaceLow,
+    backgroundColor: theme.colors.surfaceLow,
     marginBottom: spacing.xs,
   },
   heroLabelText: {
     fontFamily: fonts.manropeSemi,
     fontSize: 12,
     letterSpacing: 1,
-    color: colors.onSurfaceVariant,
+    color: theme.colors.onSurfaceVariant,
     textTransform: 'uppercase',
   },
   heroTimer: {
@@ -467,19 +543,19 @@ const styles = StyleSheet.create({
     fontSize: 56,
     lineHeight: 60,
     letterSpacing: -2,
-    color: colors.primary,
+    color: theme.colors.primary,
   },
   heroSub: {
     fontFamily: fonts.manropeBold,
     fontSize: 14,
-    color: colors.onSurfaceVariant,
+    color: theme.colors.onSurfaceVariant,
     letterSpacing: 0.5,
     marginTop: 2,
   },
   heroHint: {
     fontFamily: fonts.body,
     fontSize: 13,
-    color: colors.outline,
+    color: theme.colors.outline,
     marginTop: 2,
   },
 
@@ -488,7 +564,7 @@ const styles = StyleSheet.create({
 
   // Safety monitoring card
   safetyCard: {
-    backgroundColor: colors.surfaceLowest,
+    backgroundColor: theme.colors.surfaceLowest,
     borderRadius: radius.xl,
     padding: spacing.md,
     flexDirection: 'row',
@@ -502,7 +578,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radius.lg,
-    backgroundColor: colors.surfaceLow,
+    backgroundColor: theme.colors.surfaceLow,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -510,13 +586,13 @@ const styles = StyleSheet.create({
   safetyTitle: {
     fontFamily: fonts.manropeBold,
     fontSize: 14,
-    color: colors.primary,
+    color: theme.colors.primary,
     letterSpacing: 0.5,
   },
   safetySub: {
     fontFamily: fonts.body,
     fontSize: 12,
-    color: colors.onSurfaceVariant,
+    color: theme.colors.onSurfaceVariant,
     lineHeight: 17,
     marginTop: 2,
   },
@@ -527,13 +603,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radius.full,
-    backgroundColor: 'rgba(134,249,188,0.5)',
+    backgroundColor: theme.dark ? theme.colors.successTint : 'rgba(134,249,188,0.5)',
     flexShrink: 0,
   },
   safetyActiveText: {
     fontFamily: fonts.manropeBold,
     fontSize: 12,
-    color: colors.secondary,
+    color: theme.colors.secondary,
     letterSpacing: 0.3,
   },
 
@@ -545,7 +621,7 @@ const styles = StyleSheet.create({
   endBtn: {
     minHeight: 58,
     borderRadius: radius.xl,
-    backgroundColor: colors.primary,
+    backgroundColor: theme.colors.action,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -554,16 +630,17 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   endBtnPressed: { opacity: 0.9, transform: [{ scale: 0.98 }] },
+  endBtnDisabled: { opacity: 0.5 },
   endBtnText: {
     fontFamily: fonts.manropeBold,
     fontSize: 18,
-    color: colors.onPrimary,
+    color: theme.colors.onPrimary,
     letterSpacing: 0.2,
   },
   endBtnHint: {
     fontFamily: fonts.body,
     fontSize: 13,
-    color: colors.onSurfaceVariant,
+    color: theme.colors.onSurfaceVariant,
     textAlign: 'center',
   },
-});
+}));

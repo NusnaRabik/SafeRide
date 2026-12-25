@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { ScrollView, KeyboardAvoidingView, Platform, Alert, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, spacing } from '../../constants/theme';
-import { PRIORITY } from '../../constants/priorities';
-import { DEFAULT_PHONE_PREFIX, callNumber, isValidPhone } from '../../utils/phone';
+import { spacing, createThemedStyles } from '../../constants/theme';
+import { DEFAULT_PHONE_PREFIX, callNumber, contactDigits } from '../../utils/phone';
 import useContacts from '../../hooks/useContacts';
 
 import ScreenHeader from '../../components/common/ScreenHeader';
@@ -14,9 +13,10 @@ import AppButton from '../../components/common/AppButton';
 import ContactCard from '../../components/contacts/ContactCard';
 import ContactForm from '../../components/contacts/ContactForm';
 
-const EMPTY_FORM = { name: '', phone: DEFAULT_PHONE_PREFIX, priority: PRIORITY.SECONDARY };
+const EMPTY_FORM = { name: '', phone: DEFAULT_PHONE_PREFIX };
 
 export default function EmergencyContactsScreen({ navigation }) {
+  const styles = useStyles();
   const { contacts, addContact, editContact, deleteContact } = useContacts();
   const [menuId, setMenuId] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -34,7 +34,7 @@ export default function EmergencyContactsScreen({ navigation }) {
   const openEdit = (c) => {
     setMenuId(null);
     setEditingId(c.id);
-    setForm({ name: c.name, phone: c.phone, priority: c.priority });
+    setForm({ name: c.name, phone: c.phone });
     setFormOpen(true);
   };
 
@@ -45,14 +45,19 @@ export default function EmergencyContactsScreen({ navigation }) {
   };
 
   const handleSave = async () => {
-    const data = { name: form.name.trim(), phone: form.phone.trim(), priority: form.priority };
-    if (!data.name || !isValidPhone(data.phone)) {
-      Alert.alert('Missing details', 'Enter a name and a valid phone number.');
+    const digits = contactDigits(form.phone);
+    if (!form.name.trim() || digits?.length !== 9) {
+      Alert.alert('Missing details', 'Enter a name and 9 digits after +94, without the initial 0.');
       return;
     }
-    if (editingId) await editContact(editingId, data);
-    else await addContact(data);
-    closeForm();
+    const data = { name: form.name.trim(), phone: DEFAULT_PHONE_PREFIX.trim() + digits };
+    try {
+      if (editingId) await editContact(editingId, data);
+      else await addContact(data);
+      closeForm();
+    } catch (error) {
+      Alert.alert('Could not save contact', error.message);
+    }
   };
 
   const handleDelete = (id) => {
@@ -74,15 +79,14 @@ export default function EmergencyContactsScreen({ navigation }) {
           onScrollBeginDrag={() => setMenuId(null)}
         >
           <InfoBanner
-            title="Emergency Contacts Network"
-            text="Add trusted contacts who can be notified when SafeRide detects a possible accident or the rider sends an SOS."
+            title={`Emergency contacts · ${contacts.length}/5`}
+            text="After an accident warning, you have 20 seconds to confirm you’re safe. Otherwise all registered contacts are alerted together. SOS alerts them immediately."
           />
 
-          {contacts.map((c, i) => (
+          {contacts.map((c) => (
             <ContactCard
               key={c.id}
               contact={c}
-              order={i + 1}
               menuOpen={menuId === c.id}
               onToggleMenu={() => setMenuId(menuId === c.id ? null : c.id)}
               onCall={() => callNumber(c.phone)}
@@ -99,13 +103,13 @@ export default function EmergencyContactsScreen({ navigation }) {
               onCancel={closeForm}
               onSave={handleSave}
             />
-          ) : (
+          ) : contacts.length < 5 && (
             <AppButton label="Add Contact" icon="add" variant="hero" onPress={openAdd} style={{ marginTop: 4 }} />
           )}
 
           <InfoNote
             title="HOW EMERGENCY ALERTS WORK"
-            text="When a possible accident is detected, SafeRide prompts the rider to confirm they are safe. If they do not respond, the app initiates an emergency alert to the configured contacts. Manual SOS sends an alert immediately."
+            text="The first contact to acknowledge lets the others know anonymously. Only you can mark yourself safe."
           />
         </ScrollView>
       </KeyboardAvoidingView>
@@ -113,7 +117,7 @@ export default function EmergencyContactsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.md, paddingBottom: 48, gap: spacing.sm },
-});
+}));

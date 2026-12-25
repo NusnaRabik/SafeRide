@@ -3,7 +3,7 @@ import { ScrollView, View, Text, TouchableOpacity, StyleSheet } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 
-import { colors, fonts, spacing, radius } from '../../constants/theme';
+import { fonts, spacing, radius, createThemedStyles, useAppTheme } from '../../constants/theme';
 import { RIDE_FILTER } from '../../constants/rideFilters';
 import { formatDistance, formatRideCount } from '../../utils/format';
 import useRides from '../../hooks/useRides';
@@ -16,6 +16,8 @@ import RideFilterMenu from '../../components/rides/RideFilterMenu';
 import RideDetailSheet from '../../components/rides/RideDetailSheet';
 
 export default function RideHistoryScreen({ navigation }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const [filter, setFilter] = useState(RIDE_FILTER.ALL);
   const [selectedRide, setSelectedRide] = useState(null);
   const { rides, totalDistanceKm } = useRides(filter);
@@ -69,7 +71,7 @@ export default function RideHistoryScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.md, paddingBottom: 32, gap: spacing.sm },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, marginTop: 4 },
@@ -82,4 +84,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainerHigh,
   },
   chipText: { fontFamily: fonts.manropeSemi, fontSize: 12, color: colors.onPrimaryFixedVariant },
-});
+}));

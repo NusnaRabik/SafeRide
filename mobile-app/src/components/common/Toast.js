@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, View, Text, Pressable, StyleSheet, Easing } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { theme } from '../../constants/theme';
+import { useAppTheme, createThemedStyles } from '../../constants/theme';
 
 export default function Toast({
   visible,
@@ -9,9 +9,13 @@ export default function Toast({
   onHide,
   duration = 3200,
   icon = 'check-circle',
-  backgroundColor = theme.colors.secondary,
-  textColor = theme.colors.onSecondary,
+  backgroundColor: suppliedBackground,
+  textColor: suppliedText,
 }) {
+  const theme = useAppTheme();
+  const styles = useStyles();
+  const backgroundColor = suppliedBackground ?? theme.colors.secondary;
+  const textColor = suppliedText ?? theme.colors.onSecondary;
   const translateY = useRef(new Animated.Value(-12)).current;
   const opacity = useRef(new Animated.Value(0)).current;
 
@@ -54,7 +58,7 @@ export default function Toast({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(theme => StyleSheet.create({
   wrap: {
     position: 'absolute',
     top: 72,
@@ -76,4 +80,4 @@ const styles = StyleSheet.create({
   },
   left: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
   text: { ...theme.typography.labelLg, flexShrink: 1 },
-});
+}));

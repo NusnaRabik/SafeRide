@@ -1,7 +1,7 @@
 import React from 'react';
 import { Modal, View, Text, Pressable, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { theme } from '../../constants/theme';
+import { createThemedStyles, useAppTheme } from '../../constants/theme';
 
 export default function ConfirmModal({
   visible,
@@ -17,6 +17,8 @@ export default function ConfirmModal({
   onConfirm,
   busy = false,
 }) {
+  const theme = useAppTheme();
+  const styles = useStyles();
   const danger = confirmStyle === 'danger';
 
   return (
@@ -60,7 +62,7 @@ export default function ConfirmModal({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(theme => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0, 37, 65, 0.4)',
@@ -94,9 +96,9 @@ const styles = StyleSheet.create({
   btn: { flex: 1, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   cancelBtn: { backgroundColor: theme.colors.surfaceContainerHigh },
   cancelText: { ...theme.typography.labelLg, color: theme.colors.onSurface },
-  confirmDanger: { backgroundColor: theme.colors.error },
-  confirmNeutral: { backgroundColor: theme.colors.primary },
+  confirmDanger: { backgroundColor: theme.colors.alertAction },
+  confirmNeutral: { backgroundColor: theme.colors.action },
   confirmText: { ...theme.typography.labelLg, color: theme.colors.onPrimary },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.6 },
-});
+}));

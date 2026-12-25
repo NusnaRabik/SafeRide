@@ -1,11 +1,13 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
+import { fonts, spacing, radius, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 import StatusPill from '../common/StatusPill';
 import AppButton from '../common/AppButton';
 
-export default function HelmetStatusCard({ connected, batteryPercent, onPress }) {
+export default function HelmetStatusCard({ connected, paired, batteryPercent, onPress }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const hasBattery = connected && batteryPercent != null;
 
   return (
@@ -20,7 +22,7 @@ export default function HelmetStatusCard({ connected, batteryPercent, onPress })
             <Text style={styles.deviceName} numberOfLines={1}>Your SafeRide Helmet</Text>
           </View>
         </View>
-        <StatusPill label={connected ? 'Connected' : 'Not connected'} tone={connected ? 'success' : 'neutral'} />
+        <StatusPill label={connected ? 'Connected' : 'Offline'} tone={connected ? 'success' : 'neutral'} />
       </View>
 
       <View style={styles.batteryRow}>
@@ -36,7 +38,7 @@ export default function HelmetStatusCard({ connected, batteryPercent, onPress })
       </View>
 
       <AppButton
-        label={connected ? 'Manage Helmet' : 'Pair Helmet'}
+        label={paired ? 'Manage Helmet' : 'Pair Helmet'}
         icon="bluetooth"
         variant="solid"
         onPress={onPress}
@@ -46,7 +48,7 @@ export default function HelmetStatusCard({ connected, batteryPercent, onPress })
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   card: { backgroundColor: colors.surfaceLowest, borderRadius: radius.xl, padding: 20, gap: spacing.md, ...shadow },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs },
   deviceLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 },
@@ -63,4 +65,4 @@ const styles = StyleSheet.create({
   batteryLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   batteryLabel: { fontFamily: fonts.body, fontSize: 14, color: colors.onSurfaceVariant },
   batteryValue: { fontFamily: fonts.manropeSemi, fontSize: 12, letterSpacing: 0.5, color: colors.outline },
-});
+}));

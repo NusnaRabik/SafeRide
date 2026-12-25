@@ -8,7 +8,6 @@ import MainTabs from './MainTabs';
 
 import EmergencyContactsScreen from '../screens/contacts/EmergencyContactsScreen';
 import RideHistoryScreen from '../screens/ride/RideHistoryScreen';
-import PreRideCheckScreen from '../screens/ride/PreRideCheckScreen';
 import ActiveRideScreen from '../screens/ride/ActiveRideScreen';
 
 import AccidentHistoryScreen from '../screens/incidents/AccidentHistoryScreen';
@@ -22,9 +21,10 @@ import EditProfileScreen from '../screens/profile/EditProfileScreen';
 
 const Stack = createNativeStackNavigator();
 
-export default function RootNavigator() {
+// initialRouteName is 'Main' when the rider is still logged in from last time, else 'Welcome'
+export default function RootNavigator({ initialRouteName = 'Welcome' }) {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="Welcome">
+    <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName={initialRouteName}>
       {/* Auth flow */}
       <Stack.Screen name="Welcome" component={WelcomeScreen} />
       <Stack.Screen name="Login" component={LoginScreen} />
@@ -33,8 +33,7 @@ export default function RootNavigator() {
       {/* Main app (bottom tabs) */}
       <Stack.Screen name="Main" component={MainTabs} />
 
-      {/* Ride flow: Home → PreRideCheck → ActiveRide → RideHistory */}
-      <Stack.Screen name="PreRideCheck" component={PreRideCheckScreen} />
+      {/* Ride flow: Home -> ActiveRide -> RideHistory */}
       <Stack.Screen name="ActiveRide" component={ActiveRideScreen} options={{ gestureEnabled: false }} />
       <Stack.Screen name="RideHistory" component={RideHistoryScreen} />
 
