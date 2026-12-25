@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, shadow } from '../../constants/theme';
+import { shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 
 // THE SafeRide logo. Every screen (Welcome, Login, Register, Home header) uses this one component,
 // so changing it here changes the logo everywhere.
@@ -15,6 +15,8 @@ import { colors, shadow } from '../../constants/theme';
 //
 // size: width/height in pixels | shadowed: soft drop shadow
 export default function AppIcon({ size = 64, shadowed = true }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   return (
     <View
       style={[
@@ -28,11 +30,11 @@ export default function AppIcon({ size = 64, shadowed = true }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   box: {
     backgroundColor: colors.surfaceContainer,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-});
+}));
