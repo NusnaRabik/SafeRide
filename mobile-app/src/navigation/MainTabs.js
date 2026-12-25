@@ -5,7 +5,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 
-import { colors, fonts } from '../constants/theme';
+import { fonts, createThemedStyles, useAppTheme } from '../constants/theme';
 import PreRideCheckScreen from '../screens/ride/PreRideCheckScreen';
 import HomeScreen from '../screens/home/HomeScreen';
 import AccidentHistoryScreen from '../screens/incidents/AccidentHistoryScreen';
@@ -31,6 +31,8 @@ const TABS = [
 ];
 
 export default function MainTabs() {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   React.useEffect(() => { void registerPush(); }, []);
 
@@ -44,7 +46,7 @@ export default function MainTabs() {
           height: 64 + insets.bottom,
           paddingBottom: insets.bottom,
           paddingTop: 6,
-          backgroundColor: 'rgba(249,249,255,0.96)',
+          backgroundColor: colors.tabBar,
           borderTopWidth: 0,
           elevation: 8,
           shadowColor: '#000',
@@ -88,7 +90,7 @@ export default function MainTabs() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   label: {
     fontSize: 12,
     letterSpacing: 0.5,
@@ -101,8 +103,8 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.error,
+    backgroundColor: colors.alertAction,
     borderWidth: 2,
     borderColor: colors.background,
   },
-});
+}));
