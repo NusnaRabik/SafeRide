@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
-import { theme } from '../../constants/theme';
+import { createThemedStyles, useAppTheme } from '../../constants/theme';
 import { EDIT_PROFILE_FIELDS, RIDER_ID } from '../../constants/profile';
 import { useProfile } from '../../hooks/useProfile';
 import { useProfilePhoto } from '../../hooks/useProfilePhoto';
@@ -21,6 +21,8 @@ import PhoneInput from '../../components/profile/PhoneInput';
 import Toast from '../../components/common/Toast';
 
 export default function EditProfileScreen({ navigation }) {
+  const theme = useAppTheme();
+  const styles = useStyles();
   const { user, loading, saveProfile, saving } = useProfile();
   const { photoUri, savePhoto } = useProfilePhoto(user?.id);
   const [selectedPhoto, setSelectedPhoto] = useState(null);
@@ -269,7 +271,7 @@ export default function EditProfileScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(theme => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.colors.surface },
   header: {
     height: 64,
@@ -301,7 +303,7 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.action,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -363,7 +365,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 8,
-    backgroundColor: 'rgba(134, 249, 188, 0.4)',
+    backgroundColor: theme.colors.successTint,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
@@ -378,7 +380,7 @@ const styles = StyleSheet.create({
   saveBtn: {
     height: 56,
     borderRadius: 12,
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.action,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -395,4 +397,4 @@ const styles = StyleSheet.create({
   cancelText: { ...theme.typography.labelLg, color: theme.colors.outline },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.7 },
-});
+}));

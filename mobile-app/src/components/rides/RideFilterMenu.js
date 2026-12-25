@@ -1,11 +1,13 @@
 import React, { useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, Modal, Pressable, Dimensions, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, radius } from '../../constants/theme';
+import { fonts, radius, createThemedStyles, useAppTheme } from '../../constants/theme';
 import { RIDE_FILTER_OPTIONS } from '../../constants/rideFilters';
 
 // Round filter button that opens a dropdown of filter options
 export default function RideFilterMenu({ value, onChange }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const btnRef = useRef(null);
   const [anchor, setAnchor] = useState(null);
 
@@ -49,7 +51,7 @@ export default function RideFilterMenu({ value, onChange }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   btn: {
     width: 40, height: 40, borderRadius: 20,
     backgroundColor: colors.surfaceLow, alignItems: 'center', justifyContent: 'center',
@@ -62,4 +64,4 @@ const styles = StyleSheet.create({
   },
   item: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
   itemText: { fontFamily: fonts.body, fontSize: 14, color: colors.onSurface },
-});
+}));

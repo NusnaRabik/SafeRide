@@ -1,3 +1,5 @@
+import { createContext, useContext } from 'react';
+
 // Design tokens taken from the SafeRide screen HTML (Tailwind config).
 export const colors = {
   background: '#f9f9ff',
@@ -55,6 +57,15 @@ export const shadow = {
 
 const extendedColors = {
   ...colors,
+  action: colors.primary,
+  actionContainer: colors.primaryContainer,
+  alertAction: colors.error,
+  alertTitle: colors.tertiaryContainer,
+  errorTint: 'rgba(255, 218, 214, 0.4)',
+  tabBar: 'rgba(249,249,255,0.96)',
+  successTint: 'rgba(134,249,188,0.4)',
+  warningSurface: '#FEF3C7',
+  warningText: '#854D0E',
   surface: colors.background,
   surfaceDim: '#cadaff',
   surfaceBright: '#f9f9ff',
@@ -91,4 +102,40 @@ const typography = {
   displayMd: { fontFamily: 'Manrope_700Bold', fontSize: 40, lineHeight: 44, fontWeight: '700', letterSpacing: -0.8 },
 };
 
-export const theme = { colors: extendedColors, typography, fonts, spacing, radius, shadow };
+const night = {
+  ...extendedColors,
+  background: '#091625', surface: '#091625', tabBar: '#102237',
+  surfaceLowest: '#13273D', surfaceContainerLowest: '#13273D',
+  surfaceLow: '#192F48', surfaceContainerLow: '#192F48',
+  surfaceContainer: '#203B58', surfaceContainerHigh: '#294561',
+  surfaceContainerHighest: '#335372', surfaceVariant: '#243D59',
+  surfaceDim: '#081320', surfaceBright: '#274461',
+  primary: '#E2EFFF', primaryContainer: '#A7D4FF',
+  action: '#245582', actionContainer: '#20527E',
+  onPrimaryContainer: '#C2DFFF', primaryFixed: '#25496C',
+  onPrimaryFixed: '#E1F1FF', onPrimaryFixedVariant: '#B3D7FC',
+  onSurface: '#F0F6FF', onBackground: '#F0F6FF', onSurfaceVariant: '#B7C8DC',
+  outline: '#9AB1C9', outlineVariant: '#425B77', border: '#29415A', chevron: '#A5BDD6',
+  secondary: '#65E5AD', secondaryContainer: '#144B42', onSecondaryContainer: '#98F5C8',
+  secondaryFixed: '#144B42', onSecondaryFixed: '#BCFFDB', onSecondaryFixedVariant: '#99F7C8',
+  success: '#65E5AD', successSurface: '#103D36', successTint: '#16453F',
+  error: '#FF9696', alertAction: '#BA2937', errorContainer: '#492331', errorTint: '#492331',
+  onSecondary: '#07291D',
+  onErrorContainer: '#FFB8B6', alertTitle: '#FFB7B7', onTertiaryContainer: '#FF938D',
+  danger: '#FF9191', dangerSurface: '#472431',
+  warningSurface: '#493923', warningText: '#FFDA8C',
+};
+
+export const theme = { dark: false, colors: extendedColors, typography, fonts, spacing, radius, shadow };
+export const darkTheme = { ...theme, dark: true, colors: night };
+export const ThemeContext = createContext(theme);
+export const useAppTheme = () => useContext(ThemeContext);
+
+// Build each stylesheet once per palette. Switching does not remount screens.
+export function createThemedStyles(build) {
+  const light = build(theme);
+  const dark = build(darkTheme);
+  return function useThemedStyles() {
+    return useAppTheme().dark ? dark : light;
+  };
+}

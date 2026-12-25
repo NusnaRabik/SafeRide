@@ -1,9 +1,7 @@
-import { colors } from './theme';
-
 export const INCIDENT_STATUS = { ACCIDENT: 'accident', SAFE: 'safe' };
 
 // How each incident status looks in the list
-export const INCIDENT_STATUS_UI = {
+export const incidentStatusUI = (colors) => ({
   [INCIDENT_STATUS.ACCIDENT]: {
     icon: 'warning',
     label: 'Possible accident detected',
@@ -16,4 +14,4 @@ export const INCIDENT_STATUS_UI = {
     color: colors.success,
     background: colors.successSurface,
   },
-};
+});

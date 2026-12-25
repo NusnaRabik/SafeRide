@@ -1,9 +1,11 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius } from '../../constants/theme';
+import { fonts, spacing, radius, createThemedStyles, useAppTheme } from '../../constants/theme';
 
 export default function StartRideButton({ disabled = false, onPress }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   return (
     <View style={styles.container}>
       {/* Primary Action Button */}
@@ -40,7 +42,7 @@ export default function StartRideButton({ disabled = false, onPress }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   container: {
     marginTop: spacing.md,
     alignItems: 'center',
@@ -50,7 +52,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     paddingVertical: 16,
     borderRadius: radius.xl,
     shadowColor: colors.primary,
@@ -89,5 +91,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.onSurfaceVariant,
   },
-});
+}));
 

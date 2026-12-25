@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, fonts, spacing, shadow } from '../../constants/theme';
+import { fonts, spacing, shadow, createThemedStyles } from '../../constants/theme';
 import { MIN_PASSWORD_LENGTH } from '../../utils/validation';
 import useRegister from '../../hooks/useRegister';
 
@@ -22,6 +22,7 @@ import AppButton from '../../components/common/AppButton';
 const INPUT_SHAPE = { borderRadius: 14 };
 
 export default function RegisterScreen({ navigation }) {
+  const styles = useStyles();
   const { register, loading, error } = useRegister();
 
   const [form, setForm] = useState({
@@ -145,10 +146,10 @@ export default function RegisterScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(theme => StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#f7f9fd',
+    backgroundColor: theme.dark ? theme.colors.background : '#f7f9fd',
   },
 
   content: {
@@ -165,26 +166,26 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: colors.surfaceLowest,
+    backgroundColor: theme.colors.surfaceLowest,
     borderRadius: 26,
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: 1,
-    borderColor: '#f0f3fa',
+    borderColor: theme.dark ? theme.colors.border : '#f0f3fa',
     ...shadow,
   },
 
   hint: {
     fontFamily: fonts.body,
     fontSize: 13,
-    color: colors.onSurfaceVariant,
+    color: theme.colors.onSurfaceVariant,
     marginTop: -4,
   },
 
   error: {
     fontFamily: fonts.bodyMedium,
     fontSize: 14,
-    color: colors.error,
+    color: theme.colors.error,
   },
 
   footer: {
@@ -199,12 +200,12 @@ const styles = StyleSheet.create({
   footerText: {
     fontFamily: fonts.body,
     fontSize: 14.5,
-    color: '#4b5563',
+    color: theme.dark ? theme.colors.onSurfaceVariant : '#4b5563',
   },
 
   link: {
     fontFamily: fonts.manropeBold,
     fontSize: 14.5,
-    color: colors.primary,
+    color: theme.colors.primary,
   },
-});
+}));

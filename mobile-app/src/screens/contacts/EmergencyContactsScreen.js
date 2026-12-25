@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, KeyboardAvoidingView, Platform, Alert, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, spacing } from '../../constants/theme';
+import { spacing, createThemedStyles } from '../../constants/theme';
 import { DEFAULT_PHONE_PREFIX, callNumber, contactDigits } from '../../utils/phone';
 import useContacts from '../../hooks/useContacts';
 
@@ -16,6 +16,7 @@ import ContactForm from '../../components/contacts/ContactForm';
 const EMPTY_FORM = { name: '', phone: DEFAULT_PHONE_PREFIX };
 
 export default function EmergencyContactsScreen({ navigation }) {
+  const styles = useStyles();
   const { contacts, addContact, editContact, deleteContact } = useContacts();
   const [menuId, setMenuId] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -116,7 +117,7 @@ export default function EmergencyContactsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.md, paddingBottom: 48, gap: spacing.sm },
-});
+}));

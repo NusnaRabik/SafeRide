@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View, Text, S
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 
-import { colors, fonts, spacing } from '../../constants/theme';
+import { fonts, spacing, createThemedStyles, useAppTheme } from '../../constants/theme';
 import useIncidents from '../../hooks/useIncidents';
 
 import ScreenHeader from '../../components/common/ScreenHeader';
@@ -17,6 +17,8 @@ const tabs = [
 const isActive = item => ['DETECTED', 'AWAITING_RIDER', 'NOTIFIED'].includes(item.serverStatus);
 
 export default function AccidentHistoryScreen({ navigation, route }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const { incidents, loading, error, reload } = useIncidents();
   const [role, setRole] = useState('RIDER');
   const received = role === 'CONTACT';
@@ -108,19 +110,19 @@ export default function AccidentHistoryScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   title: { color: colors.primary, fontFamily: fonts.manropeExtra, fontSize: 30, margin: spacing.md },
   tabs: { flexDirection: 'row', marginHorizontal: spacing.md, borderRadius: 16, padding: 4, backgroundColor: colors.surfaceContainer },
   tab: { flex: 1, minHeight: 46, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 6 },
-  selected: { backgroundColor: colors.primaryContainer },
+  selected: { backgroundColor: colors.actionContainer },
   label: { flexShrink: 1, textAlign: 'center', fontFamily: fonts.manropeBold, fontSize: 14, color: colors.primaryContainer },
   selectedLabel: { color: colors.onPrimary },
-  badge: { backgroundColor: colors.error, color: colors.onError, minWidth: 20, borderRadius: 10, paddingHorizontal: 5, lineHeight: 20, fontSize: 12, fontFamily: fonts.manropeBold, textAlign: 'center' },
+  badge: { backgroundColor: colors.alertAction, color: colors.onError, minWidth: 20, borderRadius: 10, paddingHorizontal: 5, lineHeight: 20, fontSize: 12, fontFamily: fonts.manropeBold, textAlign: 'center' },
   content: { padding: spacing.md, paddingBottom: 48, gap: spacing.lg },
   section: { gap: spacing.sm },
   heading: { fontFamily: fonts.manropeBold, fontSize: 18, color: colors.primary },
   spinner: { marginTop: 48 },
   retry: { padding: spacing.md, borderRadius: 12, backgroundColor: colors.dangerSurface },
   error: { color: colors.error, fontFamily: fonts.bodyMedium },
-});
+}));

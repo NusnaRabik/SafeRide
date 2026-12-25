@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 
-import { colors, fonts, spacing } from '../../constants/theme';
+import { fonts, spacing, createThemedStyles, useAppTheme } from '../../constants/theme';
 import useSettings from '../../hooks/useSettings';
 
 import HelmetSettingsCard from '../../components/settings/HelmetSettingsCard';
@@ -23,6 +23,8 @@ import LinkRow from '../../components/settings/LinkRow';
 import AboutCard from '../../components/settings/AboutCard';
 
 export default function SettingsScreen({ navigation }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const { settings, setSetting } = useSettings();
 
   const openSystemSettings = () => Linking.openSettings();
@@ -124,7 +126,7 @@ export default function SettingsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,
@@ -168,4 +170,4 @@ const styles = StyleSheet.create({
   section: {
     gap: spacing.xs,
   },
-});
+}));

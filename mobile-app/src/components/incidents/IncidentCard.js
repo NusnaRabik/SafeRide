@@ -1,12 +1,14 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, shadow } from '../../constants/theme';
-import { INCIDENT_STATUS_UI } from '../../constants/incidentStatus';
+import { fonts, spacing, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
+import { incidentStatusUI } from '../../constants/incidentStatus';
 import { formatIncidentDate } from '../../utils/format';
 
 export default function IncidentCard({ incident, onPress }) {
-  const ui = INCIDENT_STATUS_UI[incident.status];
+  const { colors } = useAppTheme();
+  const styles = useStyles();
+  const ui = incidentStatusUI(colors)[incident.status];
   const received = incident.role === 'CONTACT';
   const title = received ? incident.riderName : incident.trigger === 'MANUAL_SOS' ? 'SOS request' : 'Accident warning';
   const label = {
@@ -35,7 +37,7 @@ export default function IncidentCard({ incident, onPress }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   card: {
     backgroundColor: colors.surfaceLowest,
     borderRadius: 16,
@@ -53,4 +55,4 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.manropeBold, fontSize: 15, letterSpacing: -0.15, color: colors.primaryContainer },
   date: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.onSurfaceVariant, marginTop: 2 },
   status: { fontFamily: fonts.bodyMedium, fontSize: 13, marginTop: 2 },
-});
+}));

@@ -1,11 +1,13 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
+import { fonts, spacing, radius, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 import StatusPill from '../common/StatusPill';
 import AppButton from '../common/AppButton';
 
 export default function HelmetStatusCard({ connected, paired, batteryPercent, onPress }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const hasBattery = connected && batteryPercent != null;
 
   return (
@@ -46,7 +48,7 @@ export default function HelmetStatusCard({ connected, paired, batteryPercent, on
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   card: { backgroundColor: colors.surfaceLowest, borderRadius: radius.xl, padding: 20, gap: spacing.md, ...shadow },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs },
   deviceLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 },
@@ -63,4 +65,4 @@ const styles = StyleSheet.create({
   batteryLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   batteryLabel: { fontFamily: fonts.body, fontSize: 14, color: colors.onSurfaceVariant },
   batteryValue: { fontFamily: fonts.manropeSemi, fontSize: 12, letterSpacing: 0.5, color: colors.outline },
-});
+}));

@@ -1,9 +1,11 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius } from '../../constants/theme';
+import { fonts, spacing, radius, createThemedStyles, useAppTheme } from '../../constants/theme';
 
 export default function ReadinessBanner({ isReady = true }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   if (!isReady) {
     return (
       <View style={[styles.card, styles.cardWarning]}>
@@ -38,12 +40,12 @@ export default function ReadinessBanner({ isReady = true }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(theme => StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#eaf8f0',
-    borderColor: '#c6edd4',
+    backgroundColor: theme.dark ? theme.colors.successSurface : '#eaf8f0',
+    borderColor: theme.dark ? theme.colors.secondaryContainer : '#c6edd4',
     borderWidth: 1,
     borderRadius: radius.xl,
     paddingVertical: spacing.md,
@@ -51,8 +53,8 @@ const styles = StyleSheet.create({
     marginVertical: spacing.xs,
   },
   cardWarning: {
-    backgroundColor: '#fff4e5',
-    borderColor: '#ffe2be',
+    backgroundColor: theme.dark ? theme.colors.warningSurface : '#fff4e5',
+    borderColor: theme.dark ? theme.colors.warningSurface : '#ffe2be',
   },
   iconCircle: {
     width: 44,
@@ -72,17 +74,17 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: fonts.manropeBold,
     fontSize: 15,
-    color: '#0d5c38',
+    color: theme.dark ? theme.colors.onSecondaryContainer : '#0d5c38',
     marginBottom: 2,
   },
   titleWarning: {
-    color: '#b45309',
+    color: theme.dark ? theme.colors.warningText : '#b45309',
   },
   subtitle: {
     fontFamily: fonts.body,
     fontSize: 13,
-    color: colors.onSurfaceVariant,
+    color: theme.colors.onSurfaceVariant,
     lineHeight: 18,
   },
-});
+}));
 

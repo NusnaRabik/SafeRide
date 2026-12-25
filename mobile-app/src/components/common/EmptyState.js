@@ -1,10 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing } from '../../constants/theme';
+import { fonts, spacing, createThemedStyles, useAppTheme } from '../../constants/theme';
 import AppButton from './AppButton';
 
 export default function EmptyState({ icon, title, text, actionLabel, onAction }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   return (
     <View style={styles.wrap}>
       <View style={styles.iconCircle}>
@@ -19,7 +21,7 @@ export default function EmptyState({ icon, title, text, actionLabel, onAction })
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   wrap: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: spacing.md, gap: spacing.sm },
   iconCircle: {
     width: 64, height: 64, borderRadius: 32,
@@ -27,4 +29,4 @@ const styles = StyleSheet.create({
   },
   title: { fontFamily: fonts.manropeBold, fontSize: 20, color: colors.primary },
   text: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.onSurfaceVariant, textAlign: 'center' },
-});
+}));

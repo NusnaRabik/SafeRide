@@ -1,16 +1,17 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { colors, fonts } from '../../constants/theme';
+import { fonts, createThemedStyles } from '../../constants/theme';
 import PulseDot from './PulseDot';
 
-const TONES = {
-  danger: { bg: '#FEE2E2', dot: '#DC2626', text: '#991B1B' },
-  warning: { bg: '#FEF3C7', dot: '#EAB308', text: '#854D0E' },
-  success: { bg: 'rgba(134,249,188,0.5)', dot: colors.secondary, text: colors.onSecondaryFixedVariant },
-  neutral: { bg: colors.surfaceContainerHigh, dot: colors.outline, text: colors.onSurfaceVariant },
-};
+const useTones = createThemedStyles(theme => ({
+  danger: { bg: theme.dark ? theme.colors.dangerSurface : '#FEE2E2', dot: '#DC2626', text: theme.dark ? theme.colors.onErrorContainer : '#991B1B' },
+  warning: { bg: theme.colors.warningSurface, dot: '#EAB308', text: theme.colors.warningText },
+  success: { bg: theme.dark ? theme.colors.successTint : 'rgba(134,249,188,0.5)', dot: theme.colors.secondary, text: theme.colors.onSecondaryFixedVariant },
+  neutral: { bg: theme.colors.surfaceContainerHigh, dot: theme.colors.outline, text: theme.colors.onSurfaceVariant },
+}));
 
 export default function StatusPill({ label, tone = 'neutral', pulse = false }) {
+  const TONES = useTones();
   const t = TONES[tone];
   return (
     <View style={[styles.pill, { backgroundColor: t.bg }]}>

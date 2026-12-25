@@ -1,12 +1,14 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, shadow } from '../../constants/theme';
+import { fonts, spacing, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 
 // centered=false: title next to the back arrow (e.g. Emergency Contacts)
 // centered=true : title in the middle of the bar (e.g. Ride History)
 // largeTitle    : bigger centered title (e.g. Settings)
 export default function ScreenHeader({ title, onBack, centered = false, largeTitle = false }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   if (centered) {
     return (
       <View style={[styles.header, { height: 56 }]}>
@@ -33,7 +35,7 @@ export default function ScreenHeader({ title, onBack, centered = false, largeTit
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   header: {
     height: 64,
     paddingHorizontal: spacing.md,
@@ -47,4 +49,4 @@ const styles = StyleSheet.create({
   backBtnCentered: { width: 40, height: 40, marginLeft: -8, alignItems: 'center', justifyContent: 'center' },
   titleCentered: { flex: 1, textAlign: 'center', fontFamily: fonts.manropeBold, fontSize: 16, color: colors.primary },
   titleLarge: { fontFamily: fonts.manropeSemi, fontSize: 20, letterSpacing: -0.2, paddingHorizontal: 8 },
-});
+}));

@@ -1,9 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { colors, fonts, radius } from '../../constants/theme';
+import { fonts, radius, useAppTheme } from '../../constants/theme';
 import { PRIORITY } from '../../constants/priorities';
 
 export default function PriorityTag({ priority }) {
+  const { colors } = useAppTheme();
   const isPrimary = priority === PRIORITY.PRIMARY;
   return (
     <View style={[styles.tag, { backgroundColor: isPrimary ? colors.secondaryContainer : colors.surfaceContainerHigh }]}>

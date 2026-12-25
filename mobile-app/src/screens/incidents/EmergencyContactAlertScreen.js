@@ -2,7 +2,7 @@ import React from 'react';
 import { Alert, ScrollView, View, Text, Pressable, Linking, ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
+import { fonts, spacing, radius, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 import PulseDot from '../../components/incidents/PulseDot';
 import IncidentMap from '../../components/incidents/IncidentMap';
 import useIncidentDetail from '../../hooks/useIncidentDetail';
@@ -19,6 +19,8 @@ const formatPhone = (p) => {
 };
 
 function Row({ icon, label, value, first }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   return (
     <View style={[styles.row, !first && styles.rowBorder]}>
       <View style={styles.rowLabel}>
@@ -33,6 +35,8 @@ function Row({ icon, label, value, first }) {
 // What an emergency contact sees when someone they look after has an accident.
 // Opened with { incidentId } from the Accident History list (push notifications will open it too).
 export default function EmergencyContactAlertScreen({ navigation, route }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const { incidentId } = route?.params || {};
   // refresh while open, so the contact sees it when the rider marks themselves safe
   const { detail, loading, error, reload } = useIncidentDetail(incidentId, { pollMs: 3000 });
@@ -248,87 +252,87 @@ export default function EmergencyContactAlertScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
-  response: { backgroundColor: colors.surfaceContainer, padding: spacing.md, gap: spacing.xs, borderRadius: 16 },
-  responseTitle: { fontFamily: fonts.manropeBold, fontSize: 17, color: colors.primaryContainer },
-  safe: { flex: 1, backgroundColor: colors.background },
+const useStyles = createThemedStyles(theme => StyleSheet.create({
+  response: { backgroundColor: theme.colors.surfaceContainer, padding: spacing.md, gap: spacing.xs, borderRadius: 16 },
+  responseTitle: { fontFamily: fonts.manropeBold, fontSize: 17, color: theme.colors.primaryContainer },
+  safe: { flex: 1, backgroundColor: theme.colors.background },
   back: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginLeft: spacing.xs },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, gap: spacing.md },
-  errorText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.onSurfaceVariant, textAlign: 'center' },
-  retry: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.primary },
-  retryText: { fontFamily: fonts.manropeBold, fontSize: 14, color: colors.onPrimary },
+  errorText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: theme.colors.onSurfaceVariant, textAlign: 'center' },
+  retry: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.lg, backgroundColor: theme.colors.action },
+  retryText: { fontFamily: fonts.manropeBold, fontSize: 14, color: theme.colors.onPrimary },
   content: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.lg },
 
   resolved: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: 'rgba(134,249,188,0.35)',
+    flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: theme.dark ? theme.colors.successTint : 'rgba(134,249,188,0.35)',
     borderRadius: radius.xl, padding: spacing.md,
   },
-  resolvedText: { flex: 1, fontFamily: fonts.manropeBold, fontSize: 15, color: colors.secondary },
+  resolvedText: { flex: 1, fontFamily: fonts.manropeBold, fontSize: 15, color: theme.colors.secondary },
 
   hero: { alignItems: 'center', gap: spacing.xs },
   heroIconWrap: { width: 80, height: 80, marginBottom: 4 },
   heroPulse: { position: 'absolute' },
   heroIcon: {
-    width: 80, height: 80, borderRadius: 40, backgroundColor: colors.errorContainer,
+    width: 80, height: 80, borderRadius: 40, backgroundColor: theme.colors.errorContainer,
     alignItems: 'center', justifyContent: 'center', ...shadow,
   },
-  heroTitle: { fontFamily: fonts.manropeBold, fontSize: 24, letterSpacing: -0.4, color: colors.onSurface, textAlign: 'center' },
-  heroSub: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.onSurfaceVariant, textAlign: 'center', maxWidth: 300 },
+  heroTitle: { fontFamily: fonts.manropeBold, fontSize: 24, letterSpacing: -0.4, color: theme.colors.onSurface, textAlign: 'center' },
+  heroSub: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: theme.colors.onSurfaceVariant, textAlign: 'center', maxWidth: 300 },
 
-  card: { backgroundColor: colors.surfaceLowest, borderRadius: radius.xl, padding: spacing.md, gap: spacing.sm, ...shadow },
+  card: { backgroundColor: theme.colors.surfaceLowest, borderRadius: radius.xl, padding: spacing.md, gap: spacing.sm, ...shadow },
   cardLabel: {
-    fontFamily: fonts.manropeBold, fontSize: 12, letterSpacing: 0.8, color: colors.onSurfaceVariant,
-    paddingBottom: 4, borderBottomWidth: 1, borderBottomColor: colors.surfaceContainer,
+    fontFamily: fonts.manropeBold, fontSize: 12, letterSpacing: 0.8, color: theme.colors.onSurfaceVariant,
+    paddingBottom: 4, borderBottomWidth: 1, borderBottomColor: theme.colors.surfaceContainer,
   },
   cardHead: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingBottom: 4, borderBottomWidth: 1, borderBottomColor: colors.surfaceContainer,
+    paddingBottom: 4, borderBottomWidth: 1, borderBottomColor: theme.colors.surfaceContainer,
   },
-  cardLabelPlain: { fontFamily: fonts.manropeBold, fontSize: 12, letterSpacing: 0.8, color: colors.onSurfaceVariant },
-  chip: { backgroundColor: 'rgba(134,249,188,0.4)', borderRadius: radius.lg, paddingHorizontal: 8, paddingVertical: 2 },
-  chipText: { fontFamily: fonts.manropeBold, fontSize: 11, letterSpacing: 0.6, color: colors.secondary },
+  cardLabelPlain: { fontFamily: fonts.manropeBold, fontSize: 12, letterSpacing: 0.8, color: theme.colors.onSurfaceVariant },
+  chip: { backgroundColor: theme.colors.successTint, borderRadius: radius.lg, paddingHorizontal: 8, paddingVertical: 2 },
+  chipText: { fontFamily: fonts.manropeBold, fontSize: 11, letterSpacing: 0.6, color: theme.colors.secondary },
 
   person: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   avatar: {
-    width: 48, height: 48, borderRadius: 24, backgroundColor: colors.primaryContainer,
+    width: 48, height: 48, borderRadius: 24, backgroundColor: theme.colors.actionContainer,
     alignItems: 'center', justifyContent: 'center',
   },
-  avatarText: { fontFamily: fonts.manropeBold, fontSize: 18, color: colors.onPrimary },
-  personName: { fontFamily: fonts.manropeBold, fontSize: 20, color: colors.onSurface },
+  avatarText: { fontFamily: fonts.manropeBold, fontSize: 18, color: theme.colors.onPrimary },
+  personName: { fontFamily: fonts.manropeBold, fontSize: 20, color: theme.colors.onSurface },
   phoneRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  phone: { fontFamily: fonts.body, fontSize: 14, color: colors.onSurfaceVariant },
+  phone: { fontFamily: fonts.body, fontSize: 14, color: theme.colors.onSurfaceVariant },
 
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6, gap: 12 },
-  rowBorder: { borderTopWidth: 1, borderTopColor: colors.surfaceLow },
+  rowBorder: { borderTopWidth: 1, borderTopColor: theme.colors.surfaceLow },
   rowLabel: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  rowLabelText: { fontFamily: fonts.body, fontSize: 14, color: colors.onSurfaceVariant },
-  rowValue: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.onSurface, flexShrink: 1, textAlign: 'right' },
+  rowLabelText: { fontFamily: fonts.body, fontSize: 14, color: theme.colors.onSurfaceVariant },
+  rowValue: { fontFamily: fonts.bodyMedium, fontSize: 14, color: theme.colors.onSurface, flexShrink: 1, textAlign: 'right' },
 
   info: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, backgroundColor: colors.surfaceContainer,
+    flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, backgroundColor: theme.colors.surfaceContainer,
     borderRadius: radius.xl, padding: spacing.md,
   },
   infoIcon: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center',
+    width: 40, height: 40, borderRadius: 20, backgroundColor: theme.colors.action, alignItems: 'center', justifyContent: 'center',
   },
-  infoTitle: { fontFamily: fonts.manropeBold, fontSize: 18, color: colors.onSurface },
-  infoText: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.onSurfaceVariant, marginTop: 4 },
+  infoTitle: { fontFamily: fonts.manropeBold, fontSize: 18, color: theme.colors.onSurface },
+  infoText: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: theme.colors.onSurfaceVariant, marginTop: 4 },
 
   mapBar: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.xs, padding: spacing.sm,
-    backgroundColor: colors.surfaceContainer, borderTopWidth: 1, borderTopColor: colors.surfaceContainerHigh,
+    backgroundColor: theme.colors.surfaceContainer, borderTopWidth: 1, borderTopColor: theme.colors.surfaceContainerHigh,
   },
-  mapText: { flex: 1, fontFamily: fonts.manropeSemi, fontSize: 12, color: colors.onSurface },
+  mapText: { flex: 1, fontFamily: fonts.manropeSemi, fontSize: 12, color: theme.colors.onSurface },
 
   cta: {
-    height: 56, borderRadius: radius.lg, backgroundColor: colors.primaryContainer,
+    height: 56, borderRadius: radius.lg, backgroundColor: theme.colors.actionContainer,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, ...shadow, elevation: 4,
   },
-  ctaText: { fontFamily: fonts.manropeBold, fontSize: 20, color: colors.onPrimary },
-  ctaHint: { fontFamily: fonts.body, fontSize: 14, color: colors.onSurfaceVariant, textAlign: 'center', marginTop: -spacing.xs },
+  ctaText: { fontFamily: fonts.manropeBold, fontSize: 20, color: theme.colors.onPrimary },
+  ctaHint: { fontFamily: fonts.body, fontSize: 14, color: theme.colors.onSurfaceVariant, textAlign: 'center', marginTop: -spacing.xs },
   ctaSecondary: {
-    height: 52, borderRadius: radius.lg, borderWidth: 2, borderColor: colors.primary,
+    height: 52, borderRadius: radius.lg, borderWidth: 2, borderColor: theme.colors.primary,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs,
   },
-  ctaSecondaryText: { fontFamily: fonts.manropeBold, fontSize: 17, color: colors.primary },
-});
+  ctaSecondaryText: { fontFamily: fonts.manropeBold, fontSize: 17, color: theme.colors.primary },
+}));

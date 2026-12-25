@@ -3,7 +3,7 @@ import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } fr
 import Svg, { Circle, Path } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, fonts, spacing, shadow } from '../../constants/theme';
+import { fonts, spacing, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 import { APP_NAME, APP_SLOGAN } from '../../constants/app';
 
 import PingCircle from '../../components/common/PingCircle';
@@ -11,6 +11,8 @@ import WelcomeBadge from '../../components/auth/WelcomeBadge';
 import SafetyNote from '../../components/auth/SafetyNote';
 
 export default function WelcomeScreen({ navigation }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const { width, height } = useWindowDimensions();
   const size = Math.min(304, width * 0.8, Math.max(164, height * 0.37));
   // Tap anywhere to continue
@@ -55,7 +57,7 @@ export default function WelcomeScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   scroll: { flexGrow: 1 },
   container: {
@@ -81,8 +83,8 @@ const styles = StyleSheet.create({
   },
   continueButton: {
     width: '100%', paddingVertical: spacing.md, borderRadius: 14,
-    backgroundColor: colors.primary, alignItems: 'center', ...shadow,
+    backgroundColor: colors.action, alignItems: 'center', ...shadow,
   },
   continueText: { color: colors.onPrimary, fontFamily: fonts.manropeBold, fontSize: 17 },
   bottom: { width: '100%', maxWidth: 380, alignItems: 'center', gap: spacing.md },
-});
+}));

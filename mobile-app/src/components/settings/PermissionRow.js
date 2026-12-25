@@ -1,9 +1,11 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing } from '../../constants/theme';
+import { fonts, spacing, createThemedStyles, useAppTheme } from '../../constants/theme';
 
 export default function PermissionRow({ icon, title, description, onManage }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <View style={styles.left}>
@@ -22,7 +24,7 @@ export default function PermissionRow({ icon, title, description, onManage }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, minHeight: 48 },
   left: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, flex: 1 },
   iconCircle: {
@@ -37,4 +39,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainerHigh, alignItems: 'center', justifyContent: 'center',
   },
   btnText: { fontFamily: fonts.manropeSemi, fontSize: 12, letterSpacing: 0.5, color: colors.primary },
-});
+}));
