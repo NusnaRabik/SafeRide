@@ -1,12 +1,14 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
+import { fonts, spacing, radius, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 import FormInput from '../common/FormInput';
 import { contactDigits, DEFAULT_PHONE_PREFIX } from '../../utils/phone';
 import AppButton from '../common/AppButton';
 
 export default function ContactForm({ form, onChange, isEditing, onCancel, onSave }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       <View style={styles.header}>
@@ -50,7 +52,7 @@ export default function ContactForm({ form, onChange, isEditing, onCancel, onSav
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   card: {
     backgroundColor: colors.surfaceLowest, borderRadius: radius.xl, padding: spacing.lg,
     gap: 6, marginTop: 4, ...shadow, elevation: 4,
@@ -64,4 +66,4 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.manropeSemi, fontSize: 18, color: colors.primary, flexShrink: 1 },
   closeBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', gap: 8, marginTop: 16 },
-});
+}));

@@ -1,9 +1,11 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
+import { fonts, spacing, radius, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 
 export default function ContactCard({ contact, menuOpen, onToggleMenu, onCall, onEdit, onDelete }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   return (
     <View style={[styles.card, menuOpen && { zIndex: 10 }]}>
       <View style={styles.row}>
@@ -50,7 +52,7 @@ export default function ContactCard({ contact, menuOpen, onToggleMenu, onCall, o
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   card: { backgroundColor: colors.surfaceLowest, borderRadius: radius.xl, padding: spacing.md, gap: spacing.sm, ...shadow },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   avatar: {
@@ -75,4 +77,4 @@ const styles = StyleSheet.create({
   },
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
   menuText: { fontFamily: fonts.body, fontSize: 14, color: colors.onSurface },
-});
+}));
