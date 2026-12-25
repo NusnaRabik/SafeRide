@@ -1,9 +1,11 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius } from '../../constants/theme';
+import { fonts, spacing, radius, createThemedStyles, useAppTheme } from '../../constants/theme';
 
 export default function PreRideTabs({ activeTab, onSelectTab }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const isReady = activeTab === 'ready';
   const isIssues = activeTab === 'issues';
 
@@ -50,10 +52,10 @@ export default function PreRideTabs({ activeTab, onSelectTab }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(theme => StyleSheet.create({
   container: {
     flexDirection: 'row',
-    backgroundColor: '#eef2f6',
+    backgroundColor: theme.dark ? theme.colors.surfaceContainer : '#eef2f6',
     borderRadius: radius.xl,
     padding: 4,
     marginVertical: spacing.sm,
@@ -69,7 +71,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
   },
   tabActive: {
-    backgroundColor: '#ffffff',
+    backgroundColor: theme.colors.surfaceLowest,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
@@ -82,11 +84,11 @@ const styles = StyleSheet.create({
   tabText: {
     fontFamily: fonts.manropeSemi,
     fontSize: 13,
-    color: colors.onSurfaceVariant,
+    color: theme.colors.onSurfaceVariant,
   },
   tabTextActive: {
     fontFamily: fonts.manropeBold,
-    color: colors.onSurface,
+    color: theme.colors.onSurface,
   },
-});
+}));
 

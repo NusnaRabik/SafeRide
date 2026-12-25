@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius } from '../../constants/theme';
+import { fonts, spacing, radius, createThemedStyles, useAppTheme } from '../../constants/theme';
 
 export default function SafetyChecklist({
   helmetConnected = true,
@@ -10,6 +10,8 @@ export default function SafetyChecklist({
   onHelmetPress,
   onContactsPress,
 }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const items = [
     {
       id: 'helmet',
@@ -17,7 +19,7 @@ export default function SafetyChecklist({
       subtitle: 'SafeRide helmet connected to your phone',
       icon: 'sports-motorsports',
       iconColor: colors.primary,
-      iconBg: '#e8edff',
+      iconBg: colors.surfaceContainer,
       passed: helmetConnected,
       onPress: onHelmetPress,
     },
@@ -27,7 +29,7 @@ export default function SafetyChecklist({
       subtitle: 'Needed to send emergency alerts',
       icon: 'wifi',
       iconColor: colors.primary,
-      iconBg: '#e8edff',
+      iconBg: colors.surfaceContainer,
       passed: internetConnected,
     },
     {
@@ -36,7 +38,7 @@ export default function SafetyChecklist({
       subtitle: 'Your selected emergency contacts verified',
       icon: 'contact-phone',
       iconColor: colors.primary,
-      iconBg: '#e8edff',
+      iconBg: colors.surfaceContainer,
       passed: contactsConfigured,
       onPress: onContactsPress,
     },
@@ -83,7 +85,7 @@ export default function SafetyChecklist({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   container: {
     marginVertical: spacing.xs,
     gap: spacing.sm,
@@ -91,11 +93,11 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.surfaceLowest,
     borderRadius: radius.xl,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: '#e8edff',
+    borderColor: colors.surfaceContainer,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
@@ -143,5 +145,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));
 

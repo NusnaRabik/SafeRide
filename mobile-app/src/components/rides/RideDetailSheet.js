@@ -1,12 +1,14 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius } from '../../constants/theme';
+import { fonts, spacing, radius, createThemedStyles, useAppTheme } from '../../constants/theme';
 import { formatRideDate, formatDuration, formatDistance } from '../../utils/format';
 import BottomSheet from '../common/BottomSheet';
 import AppButton from '../common/AppButton';
 
 export default function RideDetailSheet({ ride, onClose }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   return (
     <BottomSheet visible={!!ride} onClose={onClose}>
       {ride && (
@@ -78,25 +80,25 @@ export default function RideDetailSheet({ ride, onClose }) {
   );
 }
 
-const styles = StyleSheet.create({
-  date: { fontFamily: fonts.manropeBold, fontSize: 20, color: colors.primary },
+const useStyles = createThemedStyles(theme => StyleSheet.create({
+  date: { fontFamily: fonts.manropeBold, fontSize: 20, color: theme.colors.primary },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metaText: { fontFamily: fonts.body, fontSize: 14, color: colors.onSurfaceVariant },
-  box: { backgroundColor: colors.surfaceLow, borderRadius: radius.xl, padding: spacing.sm, gap: 8 },
+  metaText: { fontFamily: fonts.body, fontSize: 14, color: theme.colors.onSurfaceVariant },
+  box: { backgroundColor: theme.colors.surfaceLow, borderRadius: radius.xl, padding: spacing.sm, gap: 8 },
   stop: { flexDirection: 'row', gap: 10 },
-  stopLabel: { fontFamily: fonts.manropeSemi, fontSize: 12, color: colors.onSurfaceVariant },
-  stopValue: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.primary },
-  connector: { width: 2, height: 16, backgroundColor: '#c2c7cf', marginLeft: 8 },
-  gpsBox: { backgroundColor: 'rgba(241,243,255,0.6)', borderRadius: radius.xl, padding: spacing.md, gap: 8 },
+  stopLabel: { fontFamily: fonts.manropeSemi, fontSize: 12, color: theme.colors.onSurfaceVariant },
+  stopValue: { fontFamily: fonts.bodyMedium, fontSize: 16, color: theme.colors.primary },
+  connector: { width: 2, height: 16, backgroundColor: theme.colors.outlineVariant, marginLeft: 8 },
+  gpsBox: { backgroundColor: theme.dark ? theme.colors.surfaceLow : 'rgba(241,243,255,0.6)', borderRadius: radius.xl, padding: spacing.md, gap: 8 },
   gpsHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  gpsTitle: { fontFamily: fonts.manropeBold, fontSize: 14, color: colors.primary },
+  gpsTitle: { fontFamily: fonts.manropeBold, fontSize: 14, color: theme.colors.primary },
   mapPlaceholder: {
-    height: 96, borderRadius: radius.lg, backgroundColor: colors.surfaceContainer,
+    height: 96, borderRadius: radius.lg, backgroundColor: theme.colors.surfaceContainer,
     alignItems: 'center', justifyContent: 'center',
   },
   savedRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  savedText: { fontFamily: fonts.manropeSemi, fontSize: 12, color: colors.onSurfaceVariant },
+  savedText: { fontFamily: fonts.manropeSemi, fontSize: 12, color: theme.colors.onSurfaceVariant },
   offlineRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  offlineText: { flex: 1, fontFamily: fonts.body, fontSize: 14, color: colors.onSurfaceVariant },
-});
+  offlineText: { flex: 1, fontFamily: fonts.body, fontSize: 14, color: theme.colors.onSurfaceVariant },
+}));

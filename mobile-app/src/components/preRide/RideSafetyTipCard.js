@@ -1,9 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius } from '../../constants/theme';
+import { fonts, spacing, radius, createThemedStyles } from '../../constants/theme';
 
 export default function RideSafetyTipCard() {
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       {/* Rider / Safety Thumbnail Icon */}
@@ -22,23 +23,23 @@ export default function RideSafetyTipCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.surfaceLowest,
     borderRadius: radius.xl,
     padding: spacing.md,
     marginTop: spacing.sm,
     marginBottom: spacing.xs,
     borderWidth: 1,
-    borderColor: '#e8edff',
+    borderColor: colors.surfaceContainer,
   },
   iconWrap: {
     width: 44,
     height: 44,
     borderRadius: radius.lg,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.sm,
@@ -59,5 +60,5 @@ const styles = StyleSheet.create({
     color: colors.onSurfaceVariant,
     lineHeight: 16,
   },
-});
+}));
 

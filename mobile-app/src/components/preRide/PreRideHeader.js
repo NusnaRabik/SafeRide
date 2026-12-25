@@ -1,9 +1,11 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing } from '../../constants/theme';
+import { fonts, spacing, createThemedStyles, useAppTheme } from '../../constants/theme';
 
 export default function PreRideHeader({ onBack, onProfilePress }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   return (
     <View style={styles.container}>
       {/* Top action row */}
@@ -40,7 +42,7 @@ export default function PreRideHeader({ onBack, onProfilePress }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   container: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.xs,
@@ -76,7 +78,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -86,5 +88,5 @@ const styles = StyleSheet.create({
     color: colors.onSurfaceVariant,
     marginTop: 4,
   },
-});
+}));
 

@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 
-import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
+import { fonts, spacing, radius, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 import { APP_NAME } from '../../constants/app';
 import AppIcon from '../../components/auth/AppIcon';
 import StatusPill from '../../components/common/StatusPill';
@@ -36,6 +36,8 @@ function formatElapsed(seconds) {
 // --- MetricCell (inline, reusable telemetry tile) ---------------------------
 
 function MetricCell({ icon, label, value, unit, sublabel }) {
+  const { colors } = useAppTheme();
+  const cellStyles = useCellStyles();
   return (
     <View style={cellStyles.cell}>
       <View style={cellStyles.labelRow}>
@@ -51,7 +53,7 @@ function MetricCell({ icon, label, value, unit, sublabel }) {
   );
 }
 
-const cellStyles = StyleSheet.create({
+const useCellStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   cell: {
     flex: 1,
     backgroundColor: colors.surfaceLowest,
@@ -84,13 +86,15 @@ const cellStyles = StyleSheet.create({
     marginBottom: 2,
   },
   sub: { fontFamily: fonts.body, fontSize: 13, color: colors.onSurfaceVariant, marginTop: 1 },
-});
+}));
 
 // --- SOS Hold Button --------------------------------------------------------
 
 const SOS_HOLD_MS = 3000;
 
 function SosHoldButton({ onHoldComplete, sending }) {
+  const { colors } = useAppTheme();
+  const sosStyles = useSosStyles();
   const progress = useRef(new Animated.Value(0)).current;
   const holdAnim = useRef(null);
   const [holding, setHolding] = useState(false);
@@ -158,12 +162,12 @@ function SosHoldButton({ onHoldComplete, sending }) {
   );
 }
 
-const sosStyles = StyleSheet.create({
+const useSosStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   wrap: { gap: 6 },
   btn: {
     minHeight: 64,
     borderRadius: radius.xl,
-    backgroundColor: colors.error,
+    backgroundColor: colors.alertAction,
     overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
@@ -199,11 +203,13 @@ const sosStyles = StyleSheet.create({
     textAlign: 'center',
     letterSpacing: 0.3,
   },
-});
+}));
 
 // --- Main Screen ------------------------------------------------------------
 
 export default function ActiveRideScreen({ navigation }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const session = useRideSession();
   const [endModalVisible, setEndModalVisible] = useState(false);
   const [ending, setEnding] = useState(false);
@@ -439,8 +445,8 @@ export default function ActiveRideScreen({ navigation }) {
 
 // --- Styles -----------------------------------------------------------------
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+const useStyles = createThemedStyles(theme => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.colors.background },
 
   // Header
   header: {
@@ -449,7 +455,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.background,
+    backgroundColor: theme.colors.background,
     ...shadow,
   },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
@@ -457,14 +463,14 @@ const styles = StyleSheet.create({
     fontFamily: fonts.manropeSemi,
     fontSize: 18,
     letterSpacing: -0.2,
-    color: colors.primary,
+    color: theme.colors.primary,
     lineHeight: 22,
   },
   headerSub: {
     fontFamily: fonts.manropeSemi,
     fontSize: 11,
     letterSpacing: 0.5,
-    color: colors.onSurfaceVariant,
+    color: theme.colors.onSurfaceVariant,
     lineHeight: 14,
   },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
@@ -472,7 +478,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: colors.primary,
+    backgroundColor: theme.colors.action,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -495,19 +501,19 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 10,
     borderRadius: radius.xl,
-    backgroundColor: 'rgba(134,249,188,0.4)',
+    backgroundColor: theme.colors.successTint,
   },
   statusChipText: {
     fontFamily: fonts.manropeBold,
     fontSize: 11,
-    color: colors.secondary,
+    color: theme.colors.secondary,
     letterSpacing: 0.3,
     flexShrink: 1,
   },
 
   // Hero timer card
   heroCard: {
-    backgroundColor: colors.surfaceLowest,
+    backgroundColor: theme.colors.surfaceLowest,
     borderRadius: radius.xl,
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.lg,
@@ -522,14 +528,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: radius.full,
-    backgroundColor: colors.surfaceLow,
+    backgroundColor: theme.colors.surfaceLow,
     marginBottom: spacing.xs,
   },
   heroLabelText: {
     fontFamily: fonts.manropeSemi,
     fontSize: 12,
     letterSpacing: 1,
-    color: colors.onSurfaceVariant,
+    color: theme.colors.onSurfaceVariant,
     textTransform: 'uppercase',
   },
   heroTimer: {
@@ -537,19 +543,19 @@ const styles = StyleSheet.create({
     fontSize: 56,
     lineHeight: 60,
     letterSpacing: -2,
-    color: colors.primary,
+    color: theme.colors.primary,
   },
   heroSub: {
     fontFamily: fonts.manropeBold,
     fontSize: 14,
-    color: colors.onSurfaceVariant,
+    color: theme.colors.onSurfaceVariant,
     letterSpacing: 0.5,
     marginTop: 2,
   },
   heroHint: {
     fontFamily: fonts.body,
     fontSize: 13,
-    color: colors.outline,
+    color: theme.colors.outline,
     marginTop: 2,
   },
 
@@ -558,7 +564,7 @@ const styles = StyleSheet.create({
 
   // Safety monitoring card
   safetyCard: {
-    backgroundColor: colors.surfaceLowest,
+    backgroundColor: theme.colors.surfaceLowest,
     borderRadius: radius.xl,
     padding: spacing.md,
     flexDirection: 'row',
@@ -572,7 +578,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radius.lg,
-    backgroundColor: colors.surfaceLow,
+    backgroundColor: theme.colors.surfaceLow,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -580,13 +586,13 @@ const styles = StyleSheet.create({
   safetyTitle: {
     fontFamily: fonts.manropeBold,
     fontSize: 14,
-    color: colors.primary,
+    color: theme.colors.primary,
     letterSpacing: 0.5,
   },
   safetySub: {
     fontFamily: fonts.body,
     fontSize: 12,
-    color: colors.onSurfaceVariant,
+    color: theme.colors.onSurfaceVariant,
     lineHeight: 17,
     marginTop: 2,
   },
@@ -597,13 +603,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radius.full,
-    backgroundColor: 'rgba(134,249,188,0.5)',
+    backgroundColor: theme.dark ? theme.colors.successTint : 'rgba(134,249,188,0.5)',
     flexShrink: 0,
   },
   safetyActiveText: {
     fontFamily: fonts.manropeBold,
     fontSize: 12,
-    color: colors.secondary,
+    color: theme.colors.secondary,
     letterSpacing: 0.3,
   },
 
@@ -615,7 +621,7 @@ const styles = StyleSheet.create({
   endBtn: {
     minHeight: 58,
     borderRadius: radius.xl,
-    backgroundColor: colors.primary,
+    backgroundColor: theme.colors.action,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -628,13 +634,13 @@ const styles = StyleSheet.create({
   endBtnText: {
     fontFamily: fonts.manropeBold,
     fontSize: 18,
-    color: colors.onPrimary,
+    color: theme.colors.onPrimary,
     letterSpacing: 0.2,
   },
   endBtnHint: {
     fontFamily: fonts.body,
     fontSize: 13,
-    color: colors.onSurfaceVariant,
+    color: theme.colors.onSurfaceVariant,
     textAlign: 'center',
   },
-});
+}));

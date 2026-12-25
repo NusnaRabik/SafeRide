@@ -3,18 +3,19 @@ import { ScrollView, View, Text, Pressable, ActivityIndicator, StyleSheet } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
+import { fonts, spacing, radius, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 import useHelmet from '../../hooks/useHelmet';
 import useContacts from '../../hooks/useContacts';
 import { checkServerReachable } from '../../services/api/devicesApi';
 import PairHelmetModal from '../../components/helmet/PairHelmetModal';
 
-const ERROR_ON_CONTAINER = '#93000a';
 
 function CheckRow({
   icon, errorIcon, title, subtitle, errorTitle, errorSubtitle, ok, checking,
   onPress, actionLabel, onAction, busy, actionSecondary,
 }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const tappable = ok && !!onPress;
   const Wrapper = tappable ? Pressable : View;
   const showOk = ok && !checking;
@@ -64,6 +65,9 @@ function CheckRow({
 }
 
 export default function PreRideCheckScreen({ navigation }) {
+  const theme = useAppTheme();
+  const { colors } = theme;
+  const styles = useStyles();
   const helmet = useHelmet(); // refreshes itself whenever this screen is shown
   const { contacts, loading: contactsLoading, reload: reloadContacts } = useContacts();
 
@@ -116,16 +120,16 @@ export default function PreRideCheckScreen({ navigation }) {
             <Text style={[styles.bannerTitle, { color: colors.primary, fontSize: 18 }]}>Checking your setup{'\u2026'}</Text>
           </View>
         ) : allOk ? (
-          <View style={[styles.banner, { backgroundColor: 'rgba(134,249,188,0.3)' }]}>
+          <View style={[styles.banner, { backgroundColor: theme.dark ? colors.successTint : 'rgba(134,249,188,0.3)' }]}>
             <View style={[styles.bannerIcon, { backgroundColor: colors.secondaryContainer }]}>
-              <MaterialIcons name="verified" size={26} color="#002112" />
+              <MaterialIcons name="verified" size={26} color={theme.dark ? colors.onSecondaryFixed : '#002112'} />
             </View>
             <View style={{ flex: 1 }}>
               <View style={styles.bannerTitleRow}>
                 <Text style={[styles.bannerTitle, { color: colors.secondary }]}>Ready to Ride</Text>
                 <MaterialIcons name="done" size={20} color={colors.secondary} />
               </View>
-              <Text style={[styles.bannerSub, { color: '#005233' }]}>Your safety checks are complete.</Text>
+              <Text style={[styles.bannerSub, { color: theme.dark ? colors.onSecondaryContainer : '#005233' }]}>Your safety checks are complete.</Text>
             </View>
           </View>
         ) : (
@@ -134,7 +138,7 @@ export default function PreRideCheckScreen({ navigation }) {
               <MaterialIcons name="warning" size={24} color={colors.onError} />
             </View>
             <View style={{ flex: 1, gap: 4 }}>
-              <Text style={[styles.bannerTitle, { color: ERROR_ON_CONTAINER }]}>Not Ready Yet</Text>
+              <Text style={[styles.bannerTitle, { color: colors.onErrorContainer }]}>Not Ready Yet</Text>
               <Text style={[styles.bannerSub, { color: colors.onSurfaceVariant }]}>
                 Complete the required checks before starting your ride.
               </Text>
@@ -240,13 +244,13 @@ export default function PreRideCheckScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  title: { color: colors.primary, fontFamily: fonts.manropeExtra, fontSize: 30, margin: spacing.md },
+const useStyles = createThemedStyles(theme => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.colors.background },
+  title: { color: theme.colors.primary, fontFamily: fonts.manropeExtra, fontSize: 30, margin: spacing.md },
 
   content: { paddingHorizontal: spacing.md, paddingBottom: 48, gap: spacing.lg },
-  heading: { fontFamily: fonts.manropeBold, fontSize: 28, lineHeight: 36, letterSpacing: -0.5, color: colors.primary },
-  subtitle: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.onSurfaceVariant },
+  heading: { fontFamily: fonts.manropeBold, fontSize: 28, lineHeight: 36, letterSpacing: -0.5, color: theme.colors.primary },
+  subtitle: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: theme.colors.onSurfaceVariant },
 
   banner: { borderRadius: radius.xl, padding: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   bannerIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
@@ -254,40 +258,40 @@ const styles = StyleSheet.create({
   bannerTitle: { fontFamily: fonts.manropeSemi, fontSize: 20, lineHeight: 28 },
   bannerSub: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20 },
 
-  card: { backgroundColor: colors.surfaceLowest, borderRadius: radius.xl, padding: spacing.md, gap: spacing.md, ...shadow },
-  divider: { height: 1, backgroundColor: colors.surfaceContainerHigh },
+  card: { backgroundColor: theme.colors.surfaceLowest, borderRadius: radius.xl, padding: spacing.md, gap: spacing.md, ...shadow },
+  divider: { height: 1, backgroundColor: theme.colors.surfaceContainerHigh },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, gap: 8 },
   rowLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 },
-  rowIcon: { width: 44, height: 44, borderRadius: radius.lg, backgroundColor: colors.surfaceContainer, alignItems: 'center', justifyContent: 'center' },
-  rowIconError: { backgroundColor: colors.errorContainer },
-  rowTitle: { fontFamily: fonts.manropeSemi, fontSize: 16.5, color: colors.primary },
-  rowSub: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.onSurfaceVariant },
+  rowIcon: { width: 44, height: 44, borderRadius: radius.lg, backgroundColor: theme.colors.surfaceContainer, alignItems: 'center', justifyContent: 'center' },
+  rowIconError: { backgroundColor: theme.colors.errorContainer },
+  rowTitle: { fontFamily: fonts.manropeSemi, fontSize: 16.5, color: theme.colors.primary },
+  rowSub: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: theme.colors.onSurfaceVariant },
   okBadge: {
-    width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(134,249,188,0.5)', alignItems: 'center', justifyContent: 'center',
+    width: 32, height: 32, borderRadius: 16, backgroundColor: theme.dark ? theme.colors.successTint : 'rgba(134,249,188,0.5)', alignItems: 'center', justifyContent: 'center',
   },
   actionBtn: {
     minWidth: 92, minHeight: 34, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.lg,
-    backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: theme.colors.action, alignItems: 'center', justifyContent: 'center',
   },
-  actionBtnSecondary: { backgroundColor: colors.surfaceContainerHigh },
-  actionText: { fontFamily: fonts.manropeSemi, fontSize: 12, letterSpacing: 0.4, color: colors.onPrimary },
+  actionBtnSecondary: { backgroundColor: theme.colors.surfaceContainerHigh },
+  actionText: { fontFamily: fonts.manropeSemi, fontSize: 12, letterSpacing: 0.4, color: theme.colors.onPrimary },
 
   infoCard: {
-    backgroundColor: colors.surfaceLow, borderRadius: radius.xl, padding: spacing.md,
+    backgroundColor: theme.colors.surfaceLow, borderRadius: radius.xl, padding: spacing.md,
     flexDirection: 'row', alignItems: 'center', gap: spacing.md,
   },
   infoIcon: {
-    width: 64, height: 64, borderRadius: radius.lg, backgroundColor: colors.primaryFixed, alignItems: 'center', justifyContent: 'center',
+    width: 64, height: 64, borderRadius: radius.lg, backgroundColor: theme.colors.primaryFixed, alignItems: 'center', justifyContent: 'center',
   },
-  infoLabel: { fontFamily: fonts.manropeBold, fontSize: 12, letterSpacing: 0.5, color: colors.primary },
-  infoText: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.onSurfaceVariant },
+  infoLabel: { fontFamily: fonts.manropeBold, fontSize: 12, letterSpacing: 0.5, color: theme.colors.primary },
+  infoText: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: theme.colors.onSurfaceVariant },
 
   startBtn: {
-    height: 64, borderRadius: radius.xl, backgroundColor: colors.primaryContainer,
+    height: 64, borderRadius: radius.xl, backgroundColor: theme.colors.actionContainer,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, ...shadow, elevation: 4,
   },
-  startBtnDisabled: { backgroundColor: colors.surfaceContainerHigh, elevation: 0, shadowOpacity: 0, opacity: 0.8 },
-  startText: { fontFamily: fonts.manropeSemi, fontSize: 20, letterSpacing: 0.8, color: colors.onPrimary },
+  startBtnDisabled: { backgroundColor: theme.colors.surfaceContainerHigh, elevation: 0, shadowOpacity: 0, opacity: 0.8 },
+  startText: { fontFamily: fonts.manropeSemi, fontSize: 20, letterSpacing: 0.8, color: theme.colors.onPrimary },
   footNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: spacing.sm },
-  footText: { fontFamily: fonts.manropeSemi, fontSize: 12, letterSpacing: 0.4, color: colors.onSurfaceVariant, flexShrink: 1, textAlign: 'center' },
-});
+  footText: { fontFamily: fonts.manropeSemi, fontSize: 12, letterSpacing: 0.4, color: theme.colors.onSurfaceVariant, flexShrink: 1, textAlign: 'center' },
+}));
