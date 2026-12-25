@@ -4,7 +4,7 @@ import { useCallback } from 'react';   // add useCallback to your existing 'reac
 import { ScrollView, View, Text, Pressable, Alert, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
+import { fonts, spacing, radius, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 import useCurrentUser from '../../hooks/useCurrentUser';
 import useHelmet from '../../hooks/useHelmet';
 import useContacts from '../../hooks/useContacts';
@@ -17,6 +17,8 @@ import SosCard from '../../components/home/SosCard';
 import { sendSos } from '../../services/api/incidentsApi';
 
 export default function HomeScreen({ navigation }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const user = useCurrentUser();
   const helmet = useHelmet(5000);
   const [manageOpen, setManageOpen] = React.useState(false);
@@ -127,7 +129,7 @@ export default function HomeScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.md, paddingBottom: spacing.lg, gap: spacing.md },
   greeting: { paddingTop: spacing.xs },
@@ -138,7 +140,7 @@ const styles = StyleSheet.create({
 
   // Start Ride button
   startBtn: {
-    backgroundColor: colors.primaryContainer,
+    backgroundColor: colors.actionContainer,
     borderRadius: radius.xl,
     padding: spacing.md,
     flexDirection: 'row',
@@ -156,4 +158,4 @@ const styles = StyleSheet.create({
   },
   startBtnTitle: { fontFamily: fonts.manropeBold, fontSize: 18, color: colors.onPrimary, letterSpacing: -0.2 },
   startBtnSub: { fontFamily: fonts.body, fontSize: 13, color: colors.onPrimaryContainer, marginTop: 1 },
-});
+}));

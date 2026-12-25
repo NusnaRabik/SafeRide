@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, shadow } from '../../constants/theme';
+import { fonts, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 
 const lights = [
   ['aqua', 175, 100, '#39F6FF'], ['violet', 400, 175, '#9850FF'],
@@ -10,6 +10,7 @@ const lights = [
 ];
 
 function Aurora({ turn }) {
+  const styles = useStyles();
   return (
     <Animated.View style={[styles.lights, {
       transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }],
@@ -31,6 +32,8 @@ function Aurora({ turn }) {
 
 // Home keeps this mounted for one continuous online session, including after dismissal.
 export default function HelmetConnectedPopup() {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const progress = useRef(new Animated.Value(0)).current;
   const turn = useRef(new Animated.Value(0)).current;
   const [dismissed, setDismissed] = useState(false);
@@ -86,7 +89,7 @@ export default function HelmetConnectedPopup() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(theme => StyleSheet.create({
   card: {
     position: 'absolute', bottom: 16, alignSelf: 'center', width: '92%', maxWidth: 400,
     backgroundColor: '#6085FF', borderRadius: 44, ...shadow,
@@ -98,18 +101,18 @@ const styles = StyleSheet.create({
     marginLeft: -250, marginTop: -250,
   },
   panel: {
-    alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.93)', borderRadius: 40,
+    alignItems: 'center', backgroundColor: theme.dark ? theme.colors.surfaceLowest : 'rgba(255,255,255,0.93)', borderRadius: 40,
     borderCurve: 'continuous', paddingVertical: 20,
   },
   icon: {
-    width: 78, height: 78, borderRadius: 39, backgroundColor: colors.surfaceContainer,
+    width: 78, height: 78, borderRadius: 39, backgroundColor: theme.colors.surfaceContainer,
     alignItems: 'center', justifyContent: 'center', marginBottom: 10,
   },
   check: {
     position: 'absolute', bottom: 0, right: 0, backgroundColor: '#087C59',
-    width: 27, height: 27, borderRadius: 14, borderWidth: 3, borderColor: '#fff',
+    width: 27, height: 27, borderRadius: 14, borderWidth: 3, borderColor: theme.colors.surfaceLowest,
     alignItems: 'center', justifyContent: 'center',
   },
-  title: { fontFamily: fonts.manropeBold, fontSize: 20, color: colors.primary },
-  status: { fontFamily: fonts.manropeSemi, fontSize: 15, marginTop: 3, color: '#087C59' },
-});
+  title: { fontFamily: fonts.manropeBold, fontSize: 20, color: theme.colors.primary },
+  status: { fontFamily: fonts.manropeSemi, fontSize: 15, marginTop: 3, color: theme.dark ? theme.colors.success : '#087C59' },
+}));

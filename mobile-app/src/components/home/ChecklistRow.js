@@ -1,10 +1,12 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, fonts, radius } from '../../constants/theme';
+import { fonts, radius, createThemedStyles, useAppTheme } from '../../constants/theme';
 
 // One row of the "Ready to ride?" list. iconFamily: 'material' | 'community'
 export default function ChecklistRow({ icon, iconFamily = 'material', title, subtitle, done, onPress }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const Icon = iconFamily === 'community' ? MaterialCommunityIcons : MaterialIcons;
 
   return (
@@ -28,7 +30,7 @@ export default function ChecklistRow({ icon, iconFamily = 'material', title, sub
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   row: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8,
     padding: 12, borderRadius: radius.lg, backgroundColor: colors.surfaceLow,
@@ -44,4 +46,4 @@ const styles = StyleSheet.create({
   badgeTodo: { backgroundColor: colors.surfaceContainerHigh },
   badgeDone: { backgroundColor: colors.secondaryContainer },
   badgeText: { fontFamily: fonts.manropeSemi, fontSize: 12, letterSpacing: 0.5 },
-});
+}));

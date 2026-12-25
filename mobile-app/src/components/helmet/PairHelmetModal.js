@@ -3,11 +3,13 @@ import {
   Modal, View, Text, TextInput, Pressable, KeyboardAvoidingView, Platform, ActivityIndicator, StyleSheet,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
+import { fonts, spacing, radius, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 
 // Asks for the helmet ID (and the pairing code, if the label has one).
 // onSubmit({ deviceUid, pairingCode }) should return a promise that throws a readable error on failure.
 export default function PairHelmetModal({ visible, onClose, onSubmit }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const [deviceUid, setDeviceUid] = useState('');
   const [pairingCode, setPairingCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -94,7 +96,7 @@ export default function PairHelmetModal({ visible, onClose, onSubmit }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(4,27,60,0.5)', justifyContent: 'center', padding: spacing.lg },
   card: { backgroundColor: colors.surfaceLowest, borderRadius: radius.xl, padding: spacing.lg, gap: 6, ...shadow, elevation: 8 },
   iconBox: {
@@ -114,6 +116,6 @@ const styles = StyleSheet.create({
   btn: { flex: 1, height: 48, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
   cancel: { backgroundColor: colors.surfaceContainerHigh },
   cancelText: { fontFamily: fonts.manropeBold, fontSize: 15, color: colors.onSurfaceVariant },
-  primary: { backgroundColor: colors.primary },
+  primary: { backgroundColor: colors.action },
   primaryText: { fontFamily: fonts.manropeBold, fontSize: 15, color: colors.onPrimary },
-});
+}));

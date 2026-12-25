@@ -1,10 +1,11 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
+import { fonts, spacing, radius, shadow, createThemedStyles } from '../../constants/theme';
 import ChecklistRow from './ChecklistRow';
 
 // items: [{ key, icon, iconFamily, title, subtitle, done, onPress }]
 export default function ReadinessCard({ items }) {
+  const styles = useStyles();
   const doneCount = items.filter((i) => i.done).length;
 
   return (
@@ -28,7 +29,7 @@ export default function ReadinessCard({ items }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   card: { backgroundColor: colors.surfaceLowest, borderRadius: radius.xl, padding: 20, gap: spacing.sm, ...shadow },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { fontFamily: fonts.manropeSemi, fontSize: 20, letterSpacing: -0.2, color: colors.onSurface },
@@ -38,4 +39,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainer, alignItems: 'center', justifyContent: 'center',
   },
   counterText: { fontFamily: fonts.manropeBold, fontSize: 12, color: colors.onSurfaceVariant },
-});
+}));

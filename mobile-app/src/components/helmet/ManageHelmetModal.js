@@ -1,10 +1,12 @@
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, radius, spacing } from '../../constants/theme';
+import { fonts, radius, spacing, createThemedStyles, useAppTheme } from '../../constants/theme';
 import { HelmetControls } from '../settings/HelmetSettingsCard';
 
 export default function ManageHelmetModal({ helmet, onClose }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const { deviceUid, online, firmwareVersion, batteryPercent, pairedAt } = helmet.device;
   const details = [
     ['Device ID', deviceUid],
@@ -43,7 +45,7 @@ export default function ManageHelmetModal({ helmet, onClose }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.md, backgroundColor: 'rgba(0,25,45,0.45)' },
   panel: { width: '100%', maxWidth: 440, maxHeight: '85%', padding: spacing.md, borderRadius: radius.xl, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
@@ -52,4 +54,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.sm },
   label: { fontFamily: fonts.body, fontSize: 14, color: colors.onSurfaceVariant },
   value: { flex: 1, textAlign: 'right', fontFamily: fonts.manropeSemi, fontSize: 14, color: colors.primary },
-});
+}));
