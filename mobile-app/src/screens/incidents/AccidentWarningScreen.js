@@ -5,7 +5,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
-import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
+import { fonts, spacing, radius, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 import PulseDot from '../../components/incidents/PulseDot';
 import { cancelIncident, escalateIncident, fetchIncident } from '../../services/api/incidentsApi';
 
@@ -18,6 +18,8 @@ const RING = 256;
 // Opened with { incidentId, secondsRemaining } by the accident watcher.
 // Without an incidentId it runs as a visual demo and calls nothing.
 export default function AccidentWarningScreen({ navigation, route }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const { incidentId, secondsRemaining } = route?.params || {};
   const live = !!incidentId;
 
@@ -237,52 +239,52 @@ export default function AccidentWarningScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+const useStyles = createThemedStyles(theme => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.colors.background },
   content: { padding: spacing.md, paddingBottom: spacing.lg, gap: spacing.md },
 
   banner: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,218,214,0.4)', borderRadius: radius.xl, padding: spacing.md, ...shadow,
+    backgroundColor: theme.dark ? theme.colors.errorContainer : 'rgba(255,218,214,0.4)', borderRadius: radius.xl, padding: spacing.md, ...shadow,
   },
   bannerLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1 },
   bannerIcon: {
-    width: 32, height: 32, borderRadius: 16, backgroundColor: colors.error, alignItems: 'center', justifyContent: 'center',
+    width: 32, height: 32, borderRadius: 16, backgroundColor: theme.colors.alertAction, alignItems: 'center', justifyContent: 'center',
   },
-  bannerText: { fontFamily: fonts.manropeBold, fontSize: 13, letterSpacing: 0.7, color: colors.error, flexShrink: 1 },
+  bannerText: { fontFamily: fonts.manropeBold, fontSize: 13, letterSpacing: 0.7, color: theme.colors.error, flexShrink: 1 },
 
   heading: { alignItems: 'center', gap: 4 },
-  small: { fontFamily: fonts.body, fontSize: 14, color: colors.onSurfaceVariant, textAlign: 'center' },
-  title: { fontFamily: fonts.manropeExtra, fontSize: 56, lineHeight: 62, letterSpacing: -1.6, color: colors.onSurface },
-  smaller: { fontFamily: fonts.body, fontSize: 12, color: colors.onSurfaceVariant, marginTop: 4, textAlign: 'center' },
+  small: { fontFamily: fonts.body, fontSize: 14, color: theme.colors.onSurfaceVariant, textAlign: 'center' },
+  title: { fontFamily: fonts.manropeExtra, fontSize: 56, lineHeight: 62, letterSpacing: -1.6, color: theme.colors.onSurface },
+  smaller: { fontFamily: fonts.body, fontSize: 12, color: theme.colors.onSurfaceVariant, marginTop: 4, textAlign: 'center' },
 
   ringWrap: { alignItems: 'center', justifyContent: 'center', marginVertical: spacing.md },
   aura: { position: 'absolute' },
   ring: {
-    width: RING, height: RING, borderRadius: RING / 2, backgroundColor: colors.surfaceLowest,
+    width: RING, height: RING, borderRadius: RING / 2, backgroundColor: theme.colors.surfaceLowest,
     alignItems: 'center', justifyContent: 'center', ...shadow,
   },
   svg: { position: 'absolute', transform: [{ rotate: '-90deg' }] },
-  count: { fontFamily: fonts.manropeExtra, fontSize: 64, lineHeight: 70, letterSpacing: -2, color: colors.error },
-  countLabel: { fontFamily: fonts.manropeSemi, fontSize: 12, letterSpacing: 1.6, color: colors.onSurfaceVariant, marginTop: 8 },
+  count: { fontFamily: fonts.manropeExtra, fontSize: 64, lineHeight: 70, letterSpacing: -2, color: theme.colors.error },
+  countLabel: { fontFamily: fonts.manropeSemi, fontSize: 12, letterSpacing: 1.6, color: theme.colors.onSurfaceVariant, marginTop: 8 },
 
-  noticeError: { fontFamily: fonts.manropeSemi, fontSize: 13, lineHeight: 19, color: colors.error, textAlign: 'center' },
+  noticeError: { fontFamily: fonts.manropeSemi, fontSize: 13, lineHeight: 19, color: theme.colors.error, textAlign: 'center' },
 
   actions: { gap: spacing.md, marginTop: spacing.xs },
   okBtn: {
-    backgroundColor: colors.primary, borderRadius: radius.xl, paddingVertical: spacing.md,
+    backgroundColor: theme.colors.action, borderRadius: radius.xl, paddingVertical: spacing.md,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, ...shadow, elevation: 6,
   },
-  okText: { fontFamily: fonts.manropeBold, fontSize: 22, letterSpacing: -0.4, color: colors.onPrimary },
+  okText: { fontFamily: fonts.manropeBold, fontSize: 22, letterSpacing: -0.4, color: theme.colors.onPrimary },
   sosBtn: {
-    backgroundColor: colors.surfaceContainer, borderRadius: radius.xl, paddingVertical: spacing.sm,
+    backgroundColor: theme.colors.surfaceContainer, borderRadius: radius.xl, paddingVertical: spacing.sm,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs,
   },
-  sosText: { fontFamily: fonts.manropeBold, fontSize: 14, letterSpacing: 0.8, color: colors.onSurfaceVariant },
+  sosText: { fontFamily: fonts.manropeBold, fontSize: 14, letterSpacing: 0.8, color: theme.colors.onSurfaceVariant },
   pressed: { opacity: 0.9, transform: [{ scale: 0.98 }] },
 
   notice: {
-    flexDirection: 'row', gap: 10, backgroundColor: colors.surfaceLow, borderRadius: radius.xl, padding: 12,
+    flexDirection: 'row', gap: 10, backgroundColor: theme.colors.surfaceLow, borderRadius: radius.xl, padding: 12,
   },
-  noticeText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 19, color: colors.onSurfaceVariant },
-});
+  noticeText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 19, color: theme.colors.onSurfaceVariant },
+}));
