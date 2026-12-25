@@ -1,9 +1,11 @@
 import React from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, radius, shadow } from '../../constants/theme';
+import { fonts, radius, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 
 export default function FormInput({ label, icon, prefix, ...inputProps }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   return (
     <View>
       <Text style={styles.label}>{label}</Text>
@@ -16,7 +18,7 @@ export default function FormInput({ label, icon, prefix, ...inputProps }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   label: { fontFamily: fonts.manropeSemi, fontSize: 12, color: colors.onSurfaceVariant, marginTop: 8, marginBottom: 4 },
   wrap: { justifyContent: 'center' },
   icon: { position: 'absolute', left: 14, zIndex: 1 },
@@ -33,4 +35,4 @@ const styles = StyleSheet.create({
     color: colors.onSurface,
     ...shadow,
   },
-});
+}));

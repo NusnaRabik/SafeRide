@@ -1,10 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius, shadow } from '../../constants/theme';
+import { fonts, spacing, radius, shadow, createThemedStyles, useAppTheme } from '../../constants/theme';
 
 // White card with an info icon (bottom explanatory note)
 export default function InfoNote({ title, text }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       <MaterialIcons name="info-outline" size={22} color={colors.primary} style={{ marginTop: 2 }} />
@@ -16,7 +18,7 @@ export default function InfoNote({ title, text }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   card: {
     flexDirection: 'row',
     gap: spacing.sm,
@@ -28,4 +30,4 @@ const styles = StyleSheet.create({
   },
   title: { fontFamily: fonts.manropeSemi, fontSize: 12, letterSpacing: 0.5, color: colors.primary, marginBottom: 4 },
   text: { fontFamily: fonts.body, fontSize: 14, lineHeight: 24, color: colors.onSurfaceVariant },
-});
+}));

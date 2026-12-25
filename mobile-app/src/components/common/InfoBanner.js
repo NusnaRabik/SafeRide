@@ -1,10 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius } from '../../constants/theme';
+import { fonts, spacing, radius, createThemedStyles, useAppTheme } from '../../constants/theme';
 
 // Light-blue banner with a mint icon circle (top of the screen)
 export default function InfoBanner({ icon = 'shield', title, text }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   return (
     <View style={styles.banner}>
       <View style={styles.iconCircle}>
@@ -18,7 +20,7 @@ export default function InfoBanner({ icon = 'shield', title, text }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   banner: {
     flexDirection: 'row',
     gap: spacing.sm,
@@ -30,10 +32,10 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radius.full,
-    backgroundColor: 'rgba(134,249,188,0.4)',
+    backgroundColor: colors.successTint,
     alignItems: 'center',
     justifyContent: 'center',
   },
   title: { fontFamily: fonts.manropeBold, fontSize: 14, color: colors.primary, marginBottom: 4 },
   text: { fontFamily: fonts.body, fontSize: 14, lineHeight: 22, color: colors.onSurfaceVariant },
-});
+}));
