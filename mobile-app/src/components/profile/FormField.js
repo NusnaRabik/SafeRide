@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { theme } from '../../constants/theme';
+import { createThemedStyles, useAppTheme } from '../../constants/theme';
 
 export default function FormField({
   label,
@@ -13,6 +13,8 @@ export default function FormField({
   error,
   ...inputProps
 }) {
+  const theme = useAppTheme();
+  const styles = useStyles();
   const showCheck = valid && !error;
 
   return (
@@ -39,7 +41,7 @@ export default function FormField({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(theme => StyleSheet.create({
   wrap: { gap: 6 },
   label: { ...theme.typography.labelSm, color: theme.colors.onSurfaceVariant },
   inputWrap: {
@@ -59,4 +61,4 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   errorText: { ...theme.typography.labelSm, color: theme.colors.error },
-});
+}));

@@ -2,9 +2,11 @@ import React from 'react';
 import { Image, View, Text, StyleSheet } from 'react-native';
 import { useProfilePhoto } from '../../hooks/useProfilePhoto';
 import { MaterialIcons } from '@expo/vector-icons';
-import { theme } from '../../constants/theme';
+import { createThemedStyles, useAppTheme } from '../../constants/theme';
 
 export default function ProfileHeaderCard({ user }) {
+  const theme = useAppTheme();
+  const styles = useStyles();
   const { photoUri } = useProfilePhoto(user?.id);
   if (!user) return null;
 
@@ -40,7 +42,7 @@ export default function ProfileHeaderCard({ user }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(theme => StyleSheet.create({
   card: {
     backgroundColor: theme.colors.surfaceContainerLowest,
     borderRadius: 16,
@@ -52,7 +54,7 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.action,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -93,4 +95,4 @@ const styles = StyleSheet.create({
     color: theme.colors.onSurfaceVariant,
     fontWeight: '500',
   },
-});
+}));

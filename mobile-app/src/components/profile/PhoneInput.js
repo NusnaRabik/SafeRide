@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { theme } from '../../constants/theme';
+import { createThemedStyles, useAppTheme } from '../../constants/theme';
 import { COUNTRY_CODE } from '../../constants/profile';
 
 export default function PhoneInput({
@@ -13,6 +13,8 @@ export default function PhoneInput({
   error,
   onCountryPress,
 }) {
+  const theme = useAppTheme();
+  const styles = useStyles();
   const showCheck = valid && !error;
 
   return (
@@ -57,7 +59,7 @@ export default function PhoneInput({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(theme => StyleSheet.create({
   wrap: { gap: 6 },
   label: { ...theme.typography.labelSm, color: theme.colors.onSurfaceVariant },
   row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
@@ -102,4 +104,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   hintText: { ...theme.typography.bodySm, color: theme.colors.onSurfaceVariant, fontSize: 12 },
-});
+}));

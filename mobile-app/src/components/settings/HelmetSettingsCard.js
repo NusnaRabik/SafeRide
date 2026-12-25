@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, Alert, ActivityIndicator, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, spacing, radius } from '../../constants/theme';
+import { fonts, spacing, radius, createThemedStyles, useAppTheme } from '../../constants/theme';
 import useHelmet from '../../hooks/useHelmet';
 import PairHelmetModal from '../helmet/PairHelmetModal';
 import { timeAgo } from '../../utils/timeAgo';
@@ -13,6 +13,8 @@ export default function HelmetSettingsCard() {
 }
 
 export function HelmetControls({ helmet, children, onUnpaired }) {
+  const { colors } = useAppTheme();
+  const styles = useStyles();
   const [pairOpen, setPairOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -107,7 +109,7 @@ export function HelmetControls({ helmet, children, onUnpaired }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   wrap: { gap: spacing.sm },
   loading: { paddingVertical: spacing.md, alignItems: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
@@ -124,6 +126,6 @@ const styles = StyleSheet.create({
   },
   unpair: { borderWidth: 1.5, borderColor: colors.error, backgroundColor: 'transparent' },
   unpairText: { fontFamily: fonts.manropeBold, fontSize: 15, color: colors.error },
-  pair: { backgroundColor: colors.primary },
+  pair: { backgroundColor: colors.action },
   pairText: { fontFamily: fonts.manropeBold, fontSize: 15, color: colors.onPrimary },
-});
+}));
